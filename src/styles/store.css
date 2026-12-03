@@ -542,3 +542,155 @@ img.xcard__thumb { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: 
 @media (prefers-reduced-motion: reduce) {
   .sf__world .sf-layer, .sf__world .sf-door, .sf__world .walker { filter: none; }
 }
+
+/* ---------- hero: Iel asleep ----------
+   A full-screen scene over the store, shown on arrival (see the head script in store.astro).
+   "wake me up" plays the wake-up frames, then a circle wipe closes on Iel and reveals the store. */
+.hero-bed { display: none; }
+html[data-hero="on"] .hero-bed {
+  display: block; position: fixed; inset: 0; z-index: 70; overflow: hidden;
+  /* warm late-afternoon room: a subtle honey radial, a little lamp glow on the right */
+  background:
+    radial-gradient(ellipse 34% 40% at 64% 54%, rgba(255, 214, 150, .42), rgba(255, 214, 150, 0) 70%),
+    radial-gradient(ellipse 75% 72% at 50% 22%, #FEEAD2 0%, #FDDDB2 38%, #FCCB8C 74%, #FBBC70 100%);
+  clip-path: circle(var(--wipe-r, 150vmax) at var(--wipe-x, 50%) var(--wipe-y, 50%));
+}
+/* a soft brown vignette pulling in from the edges, like a cosy photo */
+html[data-hero="on"] .hero-bed::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: radial-gradient(ellipse 115% 100% at 50% 42%, rgba(92, 52, 28, 0) 40%, rgba(92, 52, 28, .22) 70%, rgba(74, 40, 20, .48) 100%);
+}
+html[data-hero="on"] { overflow: hidden; }
+html[data-hero="on"] .snav, html[data-hero="on"] .aisle-bar { visibility: hidden; }
+
+/* window light: an off-screen window on the RIGHT throws a beam and pane-shaped light on the open
+   wall above the nightstand (clear of the bed, and it balances the text on the left) */
+.hero-bed__light { position: absolute; inset: 0; z-index: 0; pointer-events: none; animation: hero-sun 16s ease-in-out infinite; }
+.hero-bed__beam {
+  position: absolute; right: -18vw; top: -30vh; width: 62vw; height: 160vh; rotate: 32deg;
+  background: linear-gradient(90deg, rgba(255, 236, 192, 0) 0%, rgba(255, 238, 200, .5) 42%, rgba(255, 238, 200, .34) 58%, rgba(255, 236, 192, 0) 100%);
+  filter: blur(24px);
+}
+.hero-bed__window {
+  /* 2 × 2 panes: sides stay upright, frame lines slope down to the right (left higher) */
+  position: absolute; aspect-ratio: 1254 / 1000; pointer-events: none;
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 5%;
+  transform: skewY(8.4deg); transform-origin: left top;
+  filter: blur(5px); opacity: .7;
+  animation: hero-sun 16s ease-in-out infinite;
+}
+.hero-bed__window span {
+  border-radius: 4px;
+  background: linear-gradient(165deg, rgba(255, 246, 222, .95), rgba(255, 232, 178, .5));
+}
+@keyframes hero-sun {
+  0%, 100% { opacity: .82; translate: 0 0; }
+  45% { opacity: 1; translate: 10px 5px; }
+  70% { opacity: .9; translate: 6px 3px; }   /* a cloud drifts past */
+}
+
+.hero-bed__scene {
+  position: absolute; left: 50%; bottom: 0; translate: -54.1% 0; z-index: 1; /* centred on the bed */
+  width: min(100vw, calc(100vh * 0.72 * 16 / 9));
+  width: min(100vw, calc(100svh * 0.72 * 16 / 9));
+  aspect-ratio: 16 / 9;
+}
+.hero-bed__room, .hero-bed__frame { position: absolute; height: auto; max-width: none; pointer-events: none; user-select: none; }
+.hero-bed__frame[hidden] { display: none; }
+.hero-bed__clock { position: absolute; height: auto; max-width: none; pointer-events: none; transform-origin: 50% 96%; } /* rocks on its feet */
+.hero-bed__ring { position: absolute; height: auto; overflow: visible; pointer-events: none; opacity: 0; }
+/* zzz: three hand-drawn z's taking turns floating up from Iel's head */
+.hero-bed__zzz { position: absolute; height: auto; overflow: visible; pointer-events: none; transition: opacity .35s; }
+.hero-bed__zzz .z { transform-box: fill-box; transform-origin: center; opacity: 0; animation: hero-z 4.2s ease-out infinite; }
+.hero-bed__zzz .z2 { animation-delay: 1.4s; }
+.hero-bed__zzz .z3 { animation-delay: 2.8s; }
+@keyframes hero-z {
+  0%   { opacity: 0;  transform: translate(0, 0) scale(.75) rotate(-10deg); }
+  15%  { opacity: 1; }
+  70%  { opacity: .85; }
+  100% { opacity: 0;  transform: translate(160px, -300px) scale(1.6) rotate(8deg); }
+}
+.hero-bed.is-waking .hero-bed__zzz { opacity: 0; } /* z's fade as the alarm goes off */
+/* the startle's "!" and burst lines (animated in store.ts) */
+.hero-bed__shock { position: absolute; height: auto; overflow: visible; pointer-events: none; opacity: 0; }
+.hero-bed__shock .shock-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-bed__zzz .z { animation: none; opacity: .85; }
+  .hero-bed__zzz .z2 { transform: translate(70px, -130px) scale(.85); }
+  .hero-bed__zzz .z3 { transform: translate(140px, -260px) scale(1.1); }
+  .hero-bed__zzz .z1 { transform: scale(.6); }
+}
+/* ambient light: the lamp's halo on the wall (behind the art), its warm pool over the
+   nightstand (on top, soft-light), and sunlight from the window washing over the bed */
+.hero-bed__lampglow { position: absolute; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 216, 146, .6) 0%, rgba(255, 206, 132, .28) 28%, rgba(255, 200, 120, 0) 62%);
+  animation: lamp-breathe 5s ease-in-out infinite alternate; }
+.hero-bed__lamppool { position: absolute; aspect-ratio: 2 / 1; pointer-events: none; mix-blend-mode: soft-light;
+  background: radial-gradient(ellipse 48% 52% at 50% 42%, rgba(255, 228, 165, .85), rgba(255, 228, 165, 0) 72%);
+  animation: lamp-breathe 5s ease-in-out infinite alternate; }
+.hero-bed__ambient { position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: soft-light;
+  background:
+    radial-gradient(ellipse 55% 65% at 80% 30%, rgba(255, 234, 186, .6), rgba(255, 234, 186, 0) 70%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(120, 66, 30, .25), rgba(120, 66, 30, 0) 70%); }
+@keyframes lamp-breathe { from { opacity: .78; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hero-bed__lampglow, .hero-bed__lamppool, .hero-bed__window { animation: none; } }
+.hero-bed__dust { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+
+.hero-bed__copy {
+  position: absolute; left: 0; right: 0; top: max(64px, 13vh); z-index: 4;
+  display: flex; flex-direction: column; align-items: center; gap: 36px; text-align: center;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+}
+.hero-bed__intro { display: flex; flex-direction: column; align-items: center; gap: 12px; } /* even spacing: who / title / where */
+.hero-bed__who { margin: 0; font: 700 16px/1.2 var(--font-body); color: var(--ink-muted); letter-spacing: .01em; }
+.hero-bed__where { display: inline-flex; align-items: center; gap: 6px; }
+.hero-bed__pin { flex: none; width: 1.05em; height: 1.05em; margin-top: -1px; }
+.hero-bed__shh { margin: 0; font: 400 clamp(30px, 4.2vw, 56px)/1.05 var(--font-display); color: var(--ink); text-wrap: balance; }
+.hero-bed__actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 20px; }
+.hero-bed__or { font: 700 17px/1 var(--font-body); color: var(--ink-muted); }
+/* sound toggle: a small cream blob in the top-right corner */
+.blob-btn.hero-bed__sound { position: absolute; top: 20px; right: max(20px, env(safe-area-inset-right, 0px)); z-index: 5; min-height: 44px; padding: 10px 18px; font-size: 16px; }
+.hero-bed__sound .sound-on { display: none; }
+.hero-bed__sound[aria-pressed="true"] .sound-on { display: block; }
+.hero-bed__sound[aria-pressed="true"] .sound-off { display: none; }
+.hero-bed.is-waking .hero-bed__copy { opacity: 0; transition: opacity .3s; pointer-events: none; }
+
+/* ---------- blob button (design system v3) ----------
+   Flat, hand-drawn rounded square: lopsided corners, softly bowed edges (an SVG mask that
+   stretches with the label). Hover slides diagonal stripes in; press goes a shade darker. */
+.blob-btn {
+  --blob: var(--paper-raised); --blob-press: var(--paper); --stripe: rgba(255, 255, 255, .4);
+  --blob-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 56' preserveAspectRatio='none'%3E%3Cpath d='M24 2C77 0.4 130 1.4 183 2C191.7 2 198 8.3 198 17C199.2 21.3 198.6 25.7 198 30C198 43.9 187.9 54 174 54C122.3 55.8 70.7 55.1 19 54C9.1 54 2 46.9 2 37C1 32.7 1.7 28.3 2 24C2 11.2 11.2 2 24 2Z'/%3E%3C/svg%3E");
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 56px; padding: 14px 30px; border: 0; background: none; cursor: pointer;
+  font: 800 19px/1 var(--font-body); color: var(--ink); border-radius: 18px;
+  transition: translate .12s ease-out;
+}
+.blob-btn::before, .blob-btn::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  -webkit-mask: var(--blob-shape) center / 100% 100% no-repeat; mask: var(--blob-shape) center / 100% 100% no-repeat;
+}
+.blob-btn::before { background: var(--blob); transition: background .15s; }
+.blob-btn::after {
+  background-image: linear-gradient(-45deg, var(--stripe) 25%, transparent 25% 50%, var(--stripe) 50% 75%, transparent 75%);
+  background-size: 22px 22px; opacity: 0; transition: opacity .18s;
+}
+.blob-btn:hover::after { opacity: 1; animation: blob-stripes .9s linear infinite; }
+.blob-btn:active { translate: 0 1px; }
+.blob-btn:active::before { background: var(--blob-press); }
+.blob-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.blob-btn__icon { flex: none; }
+@keyframes blob-stripes { to { background-position: 22px 0; } }
+.blob-btn--primary { --blob: var(--rust); --blob-press: var(--rust-deep); --stripe: rgba(255, 255, 255, .16); color: var(--paper-raised); }
+.blob-btn--secondary { --blob: #FDF5E6; --blob-press: #F3E2C4; --stripe: rgba(233, 211, 174, .55); color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bed__light { animation: none; }
+  .blob-btn:hover::after { animation: none; }
+}
+
+@media (max-width: 767px) {
+  .hero-bed__scene { width: 156vw; translate: -44.5% 0; bottom: 4svh; } /* bed + nightstand fill the phone width */
+  .hero-bed__actions { flex-direction: column; gap: 8px; } /* button, or, button */
+  .hero-bed__beam { right: -40vw; width: 110vw; }
+}

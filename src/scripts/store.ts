@@ -229,6 +229,7 @@ function startLenis() {
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add(lenisTick);
   gsap.ticker.lagSmoothing(0);
+  if (root.dataset.hero === 'on') lenis.stop(); // the sleeping hero is still covering the store
 }
 function stopLenis() {
   if (!lenis) return;
@@ -562,3 +563,298 @@ if (!startExpress) {
     }
   });
 }
+
+// ---- Hero: Iel asleep ------------------------------------------------------
+// sleep-1 ⇄ sleep-2 loops until "wake me up"; then the alarm rings, Iel wakes,
+// and a circle wipe closes on Iel's head to reveal the storefront.
+const hero = document.getElementById('hero-bed');
+if (hero && root.dataset.hero === 'on') {
+  const scene = document.getElementById('hero-bed-scene')!;
+  const frames = new Map<string, HTMLImageElement>();
+  hero.querySelectorAll<HTMLImageElement>('.hero-bed__frame').forEach((img) => frames.set(img.dataset.frame!, img));
+  let shown = 'sleep-1';
+  const show = (name: string) => {
+    if (name === shown) return;
+    frames.get(name)!.hidden = false;
+    frames.get(shown)!.hidden = true;
+    shown = name;
+  };
+
+  // Warm the wake-up frames so the sequence never flashes blank.
+  frames.forEach((img) => { img.loading = 'eager'; img.decode?.().catch(() => {}); });
+
+  // Sleep loop, timed to the snore clip (snore.wav, 8.46 s): sleep-1 (mouth open) during each
+  // snore, sleep-2 (mouth closed) in between. With sound on it follows the audio itself, so the
+  // mouth opens exactly with each snore; with sound off the same rhythm runs on the clock.
+  const SNORE_LENGTH = 8.46;
+  const SNORES: [number, number][] = [[0.35, 1.3], [2.5, 3.5], [4.5, 5.35]];
+  let sleepRaf = 0;
+  const sleepStart = performance.now();
+  const sleepTick = () => {
+    const s = snore;
+    const t = s && !s.paused && s.readyState >= 2 ? s.currentTime : ((performance.now() - sleepStart) / 1000) % SNORE_LENGTH;
+    show(SNORES.some(([a, b]) => t >= a && t < b) ? 'sleep-1' : 'sleep-2');
+    sleepRaf = requestAnimationFrame(sleepTick);
+  };
+  const stopSleep = () => cancelAnimationFrame(sleepRaf);
+  if (!reduceMotion.matches) sleepRaf = requestAnimationFrame(sleepTick);
+
+  const wakeBtn = document.getElementById('hero-wake') as HTMLButtonElement;
+  const recruitBtn = document.getElementById('hero-recruit') as HTMLButtonElement;
+  // Ready for Enter/Space straight away, without drawing a focus ring on load (it shows once someone tabs).
+  wakeBtn.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+
+  // Sound: off by default, remembered once chosen. The alarm only loads after sound is turned on.
+  const soundBtn = document.getElementById('hero-sound') as HTMLButtonElement | null;
+  const soundLabel = soundBtn?.querySelector('.hero-bed__sound-label');
+  let soundOn = false;
+  try { soundOn = localStorage.getItem('ic-sound') === 'on'; } catch {}
+  const SOUND = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}sound/`;
+  let alarm: HTMLAudioElement | null = null;
+  let ding: HTMLAudioElement | null = null; // "!" — the lightbulb moment as Iel wakes
+  const loadAlarm = () => {
+    if (alarm) return;
+    alarm = new Audio(`${SOUND}alarm.mp3`);
+    alarm.preload = 'auto'; alarm.volume = 0.55;
+    ding = new Audio(`${SOUND}fairy.wav`); // sparkly "Fairy Surprised" as the "!" pops
+    ding.preload = 'auto'; ding.volume = 0.5;
+    gasp = new Audio(`${SOUND}surprise.wav`);
+    gasp.preload = 'auto'; gasp.volume = 0.5;
+  };
+  let gasp: HTMLAudioElement | null = null; // a tiny surprised squeak as Iel's eyes snap open
+  const playSfx = (a: HTMLAudioElement | null) => {
+    if (!soundOn || !a) return;
+    a.currentTime = 0;
+    a.play().catch(() => {});
+  };
+  const playDing = () => playSfx(ding);
+  const playGasp = () => playSfx(gasp);
+
+  // Sleepy background music, muffled (low-pass) so it sounds like it's playing in the next room.
+  // music-local.mp3 is a local-only test track (git-ignored); swap in a licensed track for the live site.
+  const MUSIC_FILE = 'music-local.mp3';
+  const MUSIC_VOLUME = 0.35;
+  let music: HTMLAudioElement | null = null;
+  let musicGain: GainNode | null = null;
+  let audioCtx: AudioContext | null = null;
+  const startMusic = () => {
+    startSnore();
+    if (!music) {
+      music = new Audio(`${SOUND}${MUSIC_FILE}`);
+      music.loop = true; music.preload = 'auto';
+      music.addEventListener('error', () => { music = null; }, { once: true }); // missing on the live site: stay quiet
+      try {
+        audioCtx = new AudioContext();
+        const src = audioCtx.createMediaElementSource(music);
+        const muffle = audioCtx.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 1100; muffle.Q.value = 0.5;
+        const warmth = audioCtx.createBiquadFilter(); warmth.type = 'lowshelf'; warmth.frequency.value = 250; warmth.gain.value = 3;
+        musicGain = audioCtx.createGain(); musicGain.gain.value = 0;
+        src.connect(muffle).connect(warmth).connect(musicGain).connect(audioCtx.destination);
+      } catch { musicGain = null; }
+    }
+    if (!music) return;
+    audioCtx?.resume().catch(() => {});
+    if (!musicGain) music.volume = 0;
+    music.play().catch(() => {});
+    gsap.to(musicGain ? musicGain.gain : music, { [musicGain ? 'value' : 'volume']: MUSIC_VOLUME, duration: 1.6, ease: 'sine.inOut', overwrite: true });
+  };
+  // A very quiet little snore, looping under the music while Iel sleeps.
+  const SNORE_VOLUME = 0.12;
+  let snore: HTMLAudioElement | null = null;
+  const startSnore = () => {
+    if (!snore) { snore = new Audio(`${SOUND}snore.wav`); snore.loop = true; snore.preload = 'auto'; snore.volume = 0; }
+    snore.play().catch(() => {});
+    gsap.to(snore, { volume: SNORE_VOLUME, duration: 1.6, ease: 'sine.inOut', overwrite: true });
+  };
+  const stopMusic = (duration = 0.5) => {
+    if (snore) { const s = snore; gsap.to(s, { volume: 0, duration: Math.min(duration, 0.3), overwrite: true, onComplete: () => s.pause() }); }
+    if (!music) return;
+    const m = music;
+    gsap.to(musicGain ? musicGain.gain : m, { [musicGain ? 'value' : 'volume']: 0, duration, ease: 'sine.in', overwrite: true, onComplete: () => m.pause() });
+  };
+
+  const setSound = (on: boolean) => {
+    soundOn = on;
+    soundBtn?.setAttribute('aria-pressed', String(on));
+    if (soundLabel) soundLabel.textContent = on ? 'sound on' : 'sound off';
+    try { localStorage.setItem('ic-sound', on ? 'on' : 'off'); } catch {}
+    if (on) { loadAlarm(); startMusic(); } else stopMusic(0.4);
+  };
+  setSound(soundOn);
+  soundBtn?.addEventListener('click', () => setSound(!soundOn));
+  // Browsers only allow audio after a click or key press, so a remembered "sound on"
+  // starts the music on the visitor's first interaction.
+  if (soundOn) {
+    const kick = () => { if (soundOn && root.dataset.hero === 'on') startMusic(); };
+    window.addEventListener('pointerdown', kick, { once: true });
+    window.addEventListener('keydown', kick, { once: true });
+  }
+  // The alarm rings with the clock, then is "slapped off" (quick fade) as Iel stirs.
+  const ringAlarm = (stopAt: number) => {
+    if (!soundOn || !alarm) return;
+    const a = alarm; a.currentTime = 0; a.volume = 0.55;
+    a.play().catch(() => {});
+    gsap.to(a, { volume: 0, duration: 0.3, delay: stopAt, ease: 'power1.in', onComplete: () => a.pause() });
+  };
+
+  // Dust motes: a few dozen soft specks drifting lazily, brightest inside the diagonal band
+  // of window light (it falls from the top-right, from the window on that side). Off for reduced motion.
+  const stopDust = (() => {
+    const canvas = document.getElementById('hero-dust') as HTMLCanvasElement | null;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx || reduceMotion.matches) return () => {};
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // one pre-drawn soft dot, reused for every mote
+    const sprite = document.createElement('canvas'); sprite.width = sprite.height = 32;
+    const sc = sprite.getContext('2d')!;
+    const g = sc.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, 'rgba(255, 246, 220, 1)'); g.addColorStop(0.35, 'rgba(255, 236, 196, .55)'); g.addColorStop(1, 'rgba(255, 236, 196, 0)');
+    sc.fillStyle = g; sc.fillRect(0, 0, 32, 32);
+    type Mote = { x: number; y: number; r: number; vx: number; vy: number; ph: number; a: number };
+    let w = 0, h = 0, motes: Mote[] = [];
+    const spawn = (m?: Mote, fromBottom = false): Mote => {
+      const o = m ?? ({} as Mote);
+      o.x = Math.random() * w; o.y = fromBottom ? h + 10 : Math.random() * h;
+      o.r = (1 + Math.random() * 1.9) * dpr; o.vx = (Math.random() - 0.5) * 0.08 * dpr; o.vy = -(0.04 + Math.random() * 0.14) * dpr;
+      o.ph = Math.random() * Math.PI * 2; o.a = 0.5 + Math.random() * 0.5; return o;
+    };
+    const resize = () => {
+      w = canvas.width = Math.round(canvas.clientWidth * dpr); h = canvas.height = Math.round(canvas.clientHeight * dpr);
+      const n = Math.max(24, Math.min(70, Math.round((w * h) / (dpr * dpr) / 22000)));
+      motes = Array.from({ length: n }, () => spawn());
+    };
+    resize(); window.addEventListener('resize', resize);
+    // how much sunlight a point gets: a soft diagonal band
+    const light = (x: number, y: number) => { const cx = w * 0.88 - y * 0.5, d = (x - cx) / (w * 0.2); return Math.exp(-d * d); };
+    let raf = 0, t = 0;
+    const tick = () => {
+      t += 1; ctx.clearRect(0, 0, w, h);
+      for (const m of motes) {
+        m.x += m.vx + Math.sin(t * 0.008 + m.ph) * 0.12 * dpr; m.y += m.vy;
+        if (m.y < -10 || m.x < -10 || m.x > w + 10) spawn(m, true);
+        const twinkle = 0.75 + 0.25 * Math.sin(t * 0.03 + m.ph * 3);
+        ctx.globalAlpha = Math.min(1, m.a * twinkle * (0.28 + 0.82 * light(m.x, m.y)));
+        const s = m.r * 4; ctx.drawImage(sprite, m.x - s / 2, m.y - s / 2, s, s);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
+  })();
+
+  const closeHero = () => {
+    stopDust();
+    stopMusic(0.3); // e.g. "see my work" straight from the bedroom
+    stopSleep();
+    try { sessionStorage.setItem('ic-woke', '1'); } catch {}
+    delete root.dataset.hero;
+    hero.remove();
+    lenis?.start();
+    ScrollTrigger.refresh();
+  };
+
+  // Iel's head in the drawing (canvas px), mapped to the screen for the wipe centre.
+  const HEAD = { x: (2120 - 780) / 3840, y: 1320 / 2160 };
+  const headOnScreen = () => {
+    const r = scene.getBoundingClientRect();
+    return { x: r.left + r.width * HEAD.x, y: r.top + r.height * HEAD.y };
+  };
+
+  wakeBtn.addEventListener('click', () => {
+    stopSleep();
+    hero.classList.add('is-waking');
+    wakeBtn.disabled = recruitBtn.disabled = true;
+    if (soundBtn) soundBtn.disabled = true;
+    stopMusic(0.35); // the alarm cuts through the music
+    ringAlarm(reduceMotion.matches ? 0.8 : 1.0);
+
+    const clock = document.getElementById('hero-clock');
+    const ring = document.getElementById('hero-ring');
+    const shock = document.getElementById('hero-shock');
+    const bang = shock?.querySelector('.shock-bang') ?? null;
+    const lines = shock ? shock.querySelectorAll('.shock-line') : [];
+
+    if (reduceMotion.matches) {
+      // no rattling or shaking: ring marks, then the "!" appears, then awake
+      gsap.set(lines, { strokeDashoffset: 0 });
+      gsap.timeline({ onComplete: closeHero })
+        .to(ring, { opacity: 1, duration: 0.2 })
+        .to(ring, { opacity: 0, duration: 0.3 }, 0.8)
+        .call(playGasp, [], 0.5)
+        .call(() => show('wake-up-4'), [], 0.9)
+        .call(playDing, [], 0.9)
+        .to(shock, { opacity: 1, duration: 0.15 }, 0.9)
+        .to(shock, { opacity: 0, duration: 0.3 }, 1.5)
+        .to(hero, { opacity: 0, duration: 0.5 }, 1.8);
+      return;
+    }
+
+    // A gentle bed shake that jiggles in place. It writes `transform` directly so it stacks on
+    // top of the scene's centring (the CSS `translate`) instead of replacing it.
+    const jiggle = { x: 0, y: 0 };
+    const applyJiggle = () => { scene.style.transform = `translate(${jiggle.x.toFixed(2)}px, ${jiggle.y.toFixed(2)}px)`; };
+    const shake = (amp: number, steps: number) => {
+      const s = gsap.timeline({ onUpdate: applyJiggle, onComplete: () => { scene.style.transform = ''; } });
+      for (let i = 0; i < steps; i++) {
+        const k = amp * (1 - i / steps);
+        s.to(jiggle, { x: (Math.random() * 2 - 1) * k, y: (Math.random() * 2 - 1) * k * 0.5, duration: 0.045, ease: 'none' });
+      }
+      return s.to(jiggle, { x: 0, y: 0, duration: 0.08 });
+    };
+
+    const head = headOnScreen();
+    const far = Math.hypot(Math.max(head.x, innerWidth - head.x), Math.max(head.y, innerHeight - head.y));
+    hero.style.setProperty('--wipe-x', `${head.x}px`);
+    hero.style.setProperty('--wipe-y', `${head.y}px`);
+    hero.style.setProperty('--wipe-r', `${far + 20}px`);
+
+    // The alarm rings: three "brrring" bursts. The clock rocks on its feet, hops a little,
+    // squashes as it lands, and the ring marks flick beside the bells.
+    const rattle = gsap.timeline();
+    const BURSTS = [0, 0.5, 0.95];
+    BURSTS.forEach((at) => {
+      const b = gsap.timeline();
+      for (let i = 0; i < 8; i++) {
+        const right = i % 2 === 0;
+        b.to(clock, { rotation: right ? 5 : -5, y: right ? -3 : -0.5, scaleY: right ? 1.015 : 0.98, scaleX: right ? 0.99 : 1.015, duration: 0.05, ease: 'sine.inOut' });
+      }
+      b.to(clock, { rotation: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.2, ease: 'back.out(2)' });
+      rattle.add(b, at)
+        .to(ring, { opacity: 1, duration: 0.05 }, at)
+        .to(ring, { opacity: 0, duration: 0.12 }, at + 0.34);
+      // the marks shiver with the clock, and the bed jiggles a little with each ring
+      rattle.fromTo(ring, { x: -2 }, { x: 2, duration: 0.05, repeat: 7, yoyo: true, ease: 'none' }, at);
+      rattle.add(shake(2, 6), at);
+    });
+
+    const SNAP = 1.9; // the moment Iel jolts awake
+    const tl = gsap.timeline({ onComplete: closeHero });
+    tl.add(rattle, 0)
+      .call(() => show('sleep-2'), [], 1.1) // stirs
+      .call(() => show('wake-up-3'), [], 1.5)
+      .call(playGasp, [], 1.5) // eyes snap open: a little squeak…
+      // awake: a little bed jolt, "!" pops with a ding, burst lines flick out
+      .call(() => show('wake-up-4'), [], SNAP)
+      .call(playDing, [], SNAP)
+      .add(shake(4, 7), SNAP)
+      .set(shock, { opacity: 1 }, SNAP)
+      .fromTo(bang, { scale: 0, rotation: -14, transformOrigin: '50% 100%' }, { scale: 1, rotation: 0, duration: 0.45, ease: 'back.out(4)' }, SNAP)
+      .fromTo(lines, { strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, duration: 0.14, stagger: 0.02, ease: 'power2.out' }, SNAP)
+      .to(bang, { rotation: 6, duration: 0.12, yoyo: true, repeat: 3, ease: 'sine.inOut' }, SNAP + 0.4)
+      .to(lines, { opacity: 0, duration: 0.25 }, SNAP + 0.5)
+      .to(shock, { opacity: 0, duration: 0.25 }, SNAP + 0.95)
+      // hold on the startled face, then close in on it
+      .fromTo(hero, { '--wipe-r': `${far + 20}px` }, { '--wipe-r': '0px', duration: 1.1, ease: 'power3.in' }, SNAP + 1.05);
+  });
+
+  recruitBtn.addEventListener('click', () => {
+    closeHero();
+    setExpress(true);
+  });
+}
+
+// The logo goes back to the very start: Iel asleep again. (Recruiter mode is kept,
+// so a recruiter clicking the logo stays on the work.)
+document.querySelector('.snav [data-sleep]')?.addEventListener('click', () => {
+  try { sessionStorage.removeItem('ic-woke'); } catch {}
+});

@@ -9,6 +9,7 @@ import Aisles from '../components/store/Aisles.astro';
 import Checkout from '../components/store/Checkout.astro';
 import Closing from '../components/store/Closing.astro';
 import ExpressLane from '../components/store/ExpressLane.astro';
+import HeroBed from '../components/store/HeroBed.astro';
 ---
 <html lang="en" data-mode="store">
   <head>
@@ -18,11 +19,18 @@ import ExpressLane from '../components/store/ExpressLane.astro';
     <meta name="description" content="Iel Clemente is a product designer who draws. Walk through the store, or switch to recruiter mode for the quick version." />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <link rel="preload" href={`${base}hero/walk-sprite.webp`} as="image" />
+    <link rel="preload" href={`${base}hero-bed/room.webp`} as="image" />
+    <link rel="preload" href={`${base}hero-bed/sleep-1.webp`} as="image" />
     <script is:inline>
       // Pick the mode before first paint so the express lane never flashes the store.
       try {
         if (location.hash === '#recruiter' || location.hash === '#express' || localStorage.getItem('ic-express') === '1') {
           document.documentElement.dataset.mode = 'express';
+        }
+        // Show the sleeping hero first, unless the visitor arrived on a link to a
+        // specific place (recruiter mode, an aisle, checkout) or already woke Iel this session.
+        if (document.documentElement.dataset.mode !== 'express' && !location.hash && sessionStorage.getItem('ic-woke') !== '1') {
+          document.documentElement.dataset.hero = 'on';
         }
       } catch (e) {}
     </script>
@@ -39,6 +47,8 @@ import ExpressLane from '../components/store/ExpressLane.astro';
         <feDisplacementMap in="SourceGraphic" scale="2" xChannelSelector="R" yChannelSelector="G" />
       </filter>
     </svg>
+
+    <HeroBed />
 
     <a class="visually-hidden" href="#directory">Skip to the projects</a>
     <StoreNav />

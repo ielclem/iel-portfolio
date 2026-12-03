@@ -36,7 +36,7 @@ const facts: [string, string | undefined][] = [
   <body class="pp">
     <header class="pp-nav">
       <a class="pp-nav__back" href={back}><span aria-hidden="true">←</span> back to aisle {p.aisle}</a>
-      <a class="pp-nav__brand" href={`${base}store/`} aria-label="Iel Clemente, back to the store">
+      <a class="pp-nav__brand" href={`${base}store/`} data-sleep aria-label="Iel Clemente, back to the start">
         <img src={`${base}logo.svg`} alt="" width="40" height="40" />
         <span>iel clemente</span>
       </a>
@@ -114,6 +114,10 @@ const facts: [string, string | undefined][] = [
     </footer>
 
     <script>
+      // The logo goes back to the very start: Iel asleep (see store.astro's head script).
+      document.querySelector('[data-sleep]')?.addEventListener('click', () => {
+        try { sessionStorage.removeItem('ic-woke'); } catch {}
+      });
       // Sections fade up once as they arrive. Everything is visible without this script.
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const els = document.querySelectorAll('.reveal');

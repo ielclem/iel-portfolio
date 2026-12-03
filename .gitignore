@@ -39,3 +39,6 @@ SVG/
 
 # Animation source exports (the site uses sprites made from these)
 /*.gif
+
+# Local-only test audio (not licensed for the public site)
+public/sound/*-local.*

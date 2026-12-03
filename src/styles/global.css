@@ -11,6 +11,13 @@
   font-weight: 300 900;
   font-display: swap;
 }
+/* Trying Nunito (rounded, SIL Open Font License) as the body font. Figtree stays above for an easy switch back. */
+@font-face {
+  font-family: "Nunito";
+  src: url("../assets/fonts/nunito-var.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
 
 :root {
   --paper: #FBEACC;
@@ -26,8 +33,8 @@
   --line: #C9A985;
   --illus-salmon: #DA8868;
 
-  --font-display: "Ngaco", "Figtree", system-ui, sans-serif;
-  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Ngaco", "Nunito", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
   --space-6: 32px; --space-7: 48px; --space-8: 64px; --space-9: 96px;

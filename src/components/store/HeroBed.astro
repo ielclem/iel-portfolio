@@ -1,0 +1,128 @@
+---
+// Hero: Iel asleep. Drawn in hero-bed-better.psd (5400 × 2160), exported as
+//   room.webp  — the whole drawing once (bed, nightstand, lamp…)
+//   sleep-1/2, wake-up-3/4 — just the bed area for each frame, laid over the room
+//   clock.webp — the alarm clock on its own, so it can ring in code
+// The scene "world" is the middle 3840 × 2160 of the canvas, like the storefront.
+import { base } from '../../data/site';
+
+const W = 3840, H = 2160, OFFSET = 780;
+const room = { x: 891, y: 503, w: 3934, h: 1657 };
+const patch = { x: 1285, y: 946, w: 2826, h: 1214 };
+const frames = ['sleep-1', 'sleep-2', 'wake-up-3', 'wake-up-4'];
+// The alarm clock is its own drawing so it can ring in code (store.ts). Feet sit on the nightstand.
+const clock = { x: 3222.5, y: 1082.8, w: 285 };
+// The ring marks' box: the clock plus room around it for the little lines.
+const ring = { x: clock.x - 70, y: clock.y - 40, w: clock.w + 140 };
+// "zzz" drifting up and to the right, just above Iel's head.
+const zzz = { x: 2300, y: 600, w: 460 };
+// Window-pane light on the wall (canvas px), traced from Iel's sketch: a 2 × 2 patch right of the
+// lamp, sides upright, frame lines sloping down to the right (left side higher) at about 8.4°.
+const windowLight = { x: 3800, y: 12, w: 1254 };
+// Warm lamp light: a halo on the wall behind the shade, and a pool spilling over the nightstand.
+const LAMP = { x: 3569, y: 873 };
+const lampGlow = { x: LAMP.x - 800, y: LAMP.y - 800, w: 1600 };
+const lampPool = { x: LAMP.x - 1100, y: LAMP.y - 420, w: 2200 };
+// Shock marks for the startle: a "!" above Iel's head and burst lines around it.
+// Box in canvas px; inside it, the head's centre sits at (380, 560).
+const shock = { x: 1760, y: 690, w: 900 };
+const burst = [155, 128, 52, 25].map((deg) => {
+  const a = (deg * Math.PI) / 180, c = (r: number) => [380 + r * Math.cos(a), 560 - r * Math.sin(a)].map((n) => n.toFixed(1));
+  const [x1, y1] = c(300), [x2, y2] = c(385);
+  return `M${x1} ${y1}L${x2} ${y2}`;
+});
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(4)}%`;
+const place = (p: { x: number; y: number; w: number }) => `left:${pct(p.x - OFFSET, W)};top:${pct(p.y, H)};width:${pct(p.w, W)}`;
+---
+<section class="hero-bed" id="hero-bed" aria-labelledby="hero-bed-title" role="dialog" aria-modal="true">
+  <!-- Late-afternoon sun: one soft beam from the top-right of the room. -->
+  <div class="hero-bed__light" aria-hidden="true">
+    <span class="hero-bed__beam"></span>
+  </div>
+
+  <div class="hero-bed__scene" id="hero-bed-scene" aria-hidden="true">
+    <!-- window-pane light on the back wall, right of the lamp (behind the drawing, so it moves with it) -->
+    <div class="hero-bed__window" style={place(windowLight)}>
+      {Array.from({ length: 4 }, () => <span></span>)}
+    </div>
+    <span class="hero-bed__lampglow" style={place(lampGlow)}></span>
+    <img class="hero-bed__room" src={`${base}hero-bed/room.webp`} alt="" width={room.w} height={room.h} style={place(room)} fetchpriority="high" />
+    {frames.map((f, i) => (
+      <img class="hero-bed__frame" data-frame={f} src={`${base}hero-bed/${f}.webp`} alt="" width={patch.w} height={patch.h}
+        style={place(patch)} loading={i < 2 ? 'eager' : 'lazy'} hidden={i !== 0} />
+    ))}
+    <span class="hero-bed__lamppool" style={place(lampPool)}></span>
+    <img class="hero-bed__clock" id="hero-clock" src={`${base}hero-bed/clock.webp`} alt="" width="298" height="316" style={place(clock)} />
+    <!-- "brrring" marks beside the bells; flicked on while the clock rings -->
+    <svg class="hero-bed__ring" id="hero-ring" viewBox="0 0 425 382" style={place(ring)} aria-hidden="true">
+      <g fill="none" stroke="#5E2A12" stroke-width="9" stroke-linecap="round">
+        <path class="ring-l" d="M58 70q-24 22-16 56M30 52q-34 34-22 88" />
+        <path class="ring-r" d="M367 70q24 22 16 56M395 52q34 34 22 88" />
+      </g>
+    </svg>
+    <!-- sleepy z's: each one floats up, grows and fades, one after another -->
+    <svg class="hero-bed__zzz" viewBox="0 0 460 460" style={place(zzz)} aria-hidden="true">
+      <g transform="translate(40 380)" fill="none" stroke="#B9DBD9" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+        {[1, 2, 3].map((n) => (
+          <g class={`z z${n}`}><path d="M6 6C18 3 32 7 44 4L7 45C19 42 33 47 47 43" /></g>
+        ))}
+      </g>
+    </svg>
+    <!-- the startle: "!" pops above Iel's head, burst lines flick out around it -->
+    <svg class="hero-bed__shock" id="hero-shock" viewBox="0 0 900 560" style={place(shock)} aria-hidden="true">
+      <g fill="none" stroke-linecap="round">
+        <!-- cartoon "!" up and to the right of the head (clear of the scarf), tilted: a chunky wedge
+             (fat at the top, tapering down) and a round dot, sunny yellow with a thick brown outline,
+             a little shine, and a cream halo so it pops off the headboard -->
+        <g transform="translate(720 0) rotate(12 0 270)">
+          <g class="shock-bang" stroke-linejoin="round">
+            <g stroke="#FDF5E6" stroke-width="34">
+              <path d="M-34 66C-36 38 34 36 33 64L14 188C11 206-12 206-15 188Z" />
+              <ellipse cx="-1" cy="250" rx="23" ry="21" />
+            </g>
+            <g fill="#F2C14E" stroke="#5E2A12" stroke-width="13">
+              <path d="M-34 66C-36 38 34 36 33 64L14 188C11 206-12 206-15 188Z" />
+              <ellipse cx="-1" cy="250" rx="23" ry="21" />
+            </g>
+            <path d="M-17 62C-16 56-6 52 2 53" stroke="#FFF6DC" stroke-width="8" />
+          </g>
+        </g>
+        <g stroke="#5E2A12" stroke-width="13">
+          {burst.map((d) => <path class="shock-line" d={d} pathLength="1" />)}
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Warm window light washing in from the right. -->
+  <div class="hero-bed__ambient" aria-hidden="true"></div>
+
+  <!-- Dust motes drifting through the sunlight (store.ts). -->
+  <canvas class="hero-bed__dust" id="hero-dust" aria-hidden="true"></canvas>
+
+  <!-- Sound is off until the visitor turns it on (store.ts remembers the choice). -->
+  <button type="button" class="blob-btn blob-btn--secondary hero-bed__sound" id="hero-sound" aria-pressed="false">
+    <svg class="blob-btn__icon sound-off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+    <svg class="blob-btn__icon sound-on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M15.5 9a4.5 4.5 0 010 6M18.5 6.5a8 8 0 010 11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+    <span class="hero-bed__sound-label">sound off</span>
+  </button>
+
+  <div class="hero-bed__copy">
+    <div class="hero-bed__intro">
+      <p class="hero-bed__who">iel's portfolio</p>
+      <h2 class="hero-bed__shh" id="hero-bed-title">sleeping on a few ideas…</h2>
+      <p class="hero-bed__who hero-bed__where">
+        <svg class="hero-bed__pin" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 21.2s-6.6-6.1-6.6-11.1a6.6 6.6 0 0113.2 0c0 5-6.6 11.1-6.6 11.1z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="currentColor"/></svg>
+        based in toronto, canada
+      </p>    </div>
+    <div class="hero-bed__actions">
+      <button type="button" class="blob-btn blob-btn--primary" id="hero-wake">wake me up!</button>
+      <span class="hero-bed__or">or</span>
+      <!-- Opens recruiter mode: the quick, no-story view of the work. -->
+      <button type="button" class="blob-btn blob-btn--secondary" id="hero-recruit">
+        see my work
+        <svg class="blob-btn__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+</section>

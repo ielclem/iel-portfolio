@@ -1,0 +1,95 @@
+---
+// About: snapshots on one side, words on the other. Short on purpose.
+import '../../styles/global.css';
+import '../../styles/product.css';
+import { ABOUT, base, LINKS, PROJECTS, projectHref } from '../../data/site';
+const work = PROJECTS.filter((p) => p.slug && p.story);
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About · Iel Clemente</title>
+    <meta name="description" content="About Iel Clemente, a product designer who draws, based in Toronto." />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+  </head>
+  <body class="cs ab">
+    <header class="ab-bar">
+      <a class="soft-btn cs-back" href={`${base}store/#directory`}><span aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3.5M7.5 4l-4 4 4 4"/></svg></span>Back to the Store</a>
+      <a class="cs-me" href={`${base}store/#directory`} aria-label="Iel Clemente, home">
+        <img src={`${base}logo.svg`} alt="" width="40" height="40" />
+        <span><strong>iel clemente</strong></span>
+      </a>
+      <p class="cs-links">
+        <a href={LINKS.linkedin} target="_blank" rel="noopener">linkedin</a>
+        {LINKS.resume && <a href={LINKS.resume} target="_blank" rel="noopener">resume</a>}
+        <a href={`mailto:${LINKS.email}`}>email</a>
+      </p>
+    </header>
+
+    <main class="ab-main">
+      <!-- snapshots -->
+      <div class="ab-photos" role="button" tabindex="0" aria-label="Flip to the next photo" data-flip>
+        {ABOUT.photos.map((ph, i) => (
+          <figure class={`ab-snap ab-snap--${i + 1}${i === 0 ? ' is-front' : ''}`}>
+            <span class="ab-tape" aria-hidden="true"></span>
+            <div class="ab-snap__img">
+              {ph.src
+                ? <img src={ph.src} alt={ph.alt} width="900" height="1200" />
+                : <img class="ab-snap__stand-in" src={`${base}logo.svg`} alt={i === 0 ? 'Iel’s logo, a self-portrait doodle' : ''} width="200" height="200" />}
+            </div>
+            <figcaption>{ph.caption}</figcaption>
+          </figure>
+        ))}
+        <span class="ab-hint" aria-hidden="true">tap to flip ↻</span>
+      </div>
+
+      <!-- words -->
+      <section class="ab-words" aria-labelledby="about-title">
+        <p class="ab-where">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 21.2s-6.6-6.1-6.6-11.1a6.6 6.6 0 0113.2 0c0 5-6.6 11.1-6.6 11.1z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="currentColor"/></svg>
+          based in toronto, canada
+        </p>
+        <h1 id="about-title" class="ab-title">{ABOUT.headline}</h1>
+        {ABOUT.intro.map((t) => <p class="ab-intro">{t}</p>)}
+
+        <ul class="ab-notes">
+          {ABOUT.notes.map((n) => <li><span>{n.label}</span>{n.text}</li>)}
+        </ul>
+
+
+        <div class="ab-cta">
+          <a class="soft-btn soft-btn--solid" href={`mailto:${LINKS.email}`}><span aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="2.5"/><path d="M3 5l5 3.6L13 5"/></svg></span>Come Say Hello!</a>
+          {work[0] && <a class="soft-btn" href={projectHref(work[0])!}>See My Work <span aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h9.5M8.5 4l4 4-4 4"/></svg></span></a>}
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // Photos: click (or Enter / Space) to flip through them. The front one slides out and tucks in behind.
+      const stack = document.querySelector<HTMLElement>('[data-flip]');
+      if (stack) {
+        const cards = [...stack.querySelectorAll<HTMLElement>('.ab-snap')];
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let busy = false;
+        const flip = () => {
+          if (busy || cards.length < 2) return;
+          const front = stack.querySelector<HTMLElement>('.is-front') ?? cards[0];
+          const next = cards[(cards.indexOf(front) + 1) % cards.length];
+          const swap = () => { front.classList.remove('is-front'); next.classList.add('is-front'); };
+          if (still) { swap(); return; }
+          busy = true;
+          front.classList.add('is-shuffling');
+          setTimeout(swap, 280); // halfway out, it drops behind
+          front.addEventListener('animationend', () => { front.classList.remove('is-shuffling'); busy = false; }, { once: true });
+        };
+        stack.addEventListener('click', flip);
+        stack.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+      }
+      // The logo goes back to the very start: Iel asleep.
+      document.querySelector('[data-sleep]')?.addEventListener('click', () => {
+        try { sessionStorage.removeItem('ic-woke'); } catch {}
+      });
+    </script>
+  </body>
+</html>

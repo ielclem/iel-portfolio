@@ -1,0 +1,21 @@
+---
+// Case study images: one full width, or two side by side (pair). An optional doodle slot
+// sits beside them on the local preview only, to show where a drawing could go.
+import type { Figure } from '../../data/site';
+
+interface Props { list?: Figure[]; pair?: boolean; doodle?: string | null }
+const { list = [], pair = false, doodle = null } = Astro.props;
+---
+{list.length > 0 && (
+  <div class:list={['cs-figs', { 'cs-figs--pair': pair && list.length > 1 }]}>
+    {list.map((fig) => (
+      <figure class="cs-fig">
+        <a href={fig.src} target="_blank" rel="noopener" aria-label={`Open full size: ${fig.alt}`}>
+          <img src={fig.src} alt={fig.alt} width="2160" height="1215" loading="lazy" decoding="async" />
+        </a>
+        <figcaption>{fig.caption}</figcaption>
+      </figure>
+    ))}
+    {doodle && <div class="cs-doodle cs-doodle--float" aria-hidden="true">doodle<br />{doodle}</div>}
+  </div>
+)}

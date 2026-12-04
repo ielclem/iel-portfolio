@@ -1,0 +1,71 @@
+---
+import LogoFace from '../../components/LogoFace.astro';
+// The aisles: reached from the landing's "go shopping!" (the awning curtain covers the switch).
+// Same nav, script and recruiter mode as the store page; no bed, no walk-in.
+import '../../styles/global.css';
+import '../../styles/store.css';
+import { base, PROJECTS } from '../../data/site';
+import StoreNav from '../../components/store/StoreNav.astro';
+import Aisles from '../../components/store/Aisles.astro';
+import Checkout from '../../components/store/Checkout.astro';
+import Closing from '../../components/store/Closing.astro';
+import ExpressLane from '../../components/store/ExpressLane.astro';
+---
+<html lang="en" data-mode="store">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The aisles · Iel Clemente</title>
+    <meta name="description" content="Iel Clemente's projects, one aisle each. Product design and illustration." />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <script is:inline>
+      try {
+        if (location.hash === '#recruiter' || location.hash === '#express' || localStorage.getItem('ic-express') === '1') {
+          document.documentElement.dataset.mode = 'express';
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <!-- Arriving by "go shopping!": the awning blind starts down, then rolls up on the aisles (store.ts). -->
+    <div class="curtain" id="curtain-arrive" hidden><span class="curtain__logo" style="rotate: 10deg"><LogoFace /></span></div>
+    <script is:inline>
+      try { if (sessionStorage.getItem('ic-curtain') === '1') document.getElementById('curtain-arrive').hidden = false; } catch (e) {}
+    </script>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <filter id="boil" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" />
+        <feDisplacementMap in="SourceGraphic" scale="2.5" />
+      </filter>
+      <filter id="doodle" x="-2%" y="-2%" width="104%" height="104%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="1" />
+        <feDisplacementMap in="SourceGraphic" scale="2" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
+
+    <a class="visually-hidden" href="#aisles">Skip to the projects</a>
+    <StoreNav />
+
+    <main class="store">
+      <Aisles />
+      <Checkout />
+      <Closing />
+    </main>
+
+    <nav class="aisle-bar" id="aisle-bar" aria-label="Jump to an aisle">
+      <span class="aisle-bar__label" aria-hidden="true">aisle</span>
+      {PROJECTS.map((p) => (
+        <a href={`#aisle-${p.aisle}`} data-jump={`aisle-${p.aisle}`} data-aisle={p.aisle} aria-label={`Aisle ${p.aisle}: ${p.title}`}>{p.aisle}</a>
+      ))}
+      <a href="#checkout" data-jump="checkout" class="aisle-bar__checkout">checkout</a>
+    </nav>
+    <div class="jump-veil" id="jump-veil" aria-hidden="true"></div>
+
+    <main class="express-main">
+      <ExpressLane />
+    </main>
+
+    <script src="../../scripts/store.ts"></script>
+  </body>
+</html>

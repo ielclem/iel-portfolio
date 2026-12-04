@@ -1,34 +1,31 @@
 ---
-import { PROJECTS, LINKS, RECEIPT, projectHref } from '../../data/site';
+import { PROJECTS, SKILLS, EXPERIENCE, projectHref } from '../../data/site';
+// Contact links (linkedin, email, resume) live in the navbar, so they aren't repeated here.
 ---
 <section id="express" class="express" aria-labelledby="express-title">
   <div class="express__inner">
     <p class="express__badge">recruiter mode · the quick version</p>
     <h1 id="express-title" class="express__name">Iel Clemente</h1>
-    <p class="express__role">Product designer</p>
-    <p class="express__summary">A two-line summary goes here: the kind of products you design, what you're strongest at, and what you're looking for next.</p>
-    <ul class="express__contact">
-      <li><a href={LINKS.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
-      <li><a href={`mailto:${LINKS.email}`}>{LINKS.email}</a></li>
-      <li>{LINKS.resume ? <a href={LINKS.resume}>Résumé (PDF)</a> : <span class="soon">Résumé coming soon</span>}</li>
-    </ul>
+    <p class="express__role">Product Design Lead @ <span class="express__co">mrkt X</span></p>
+    <p class="express__summary">I've always been drawn to the stories behind things. I like bringing that into my design work, whether it's shaping an idea from scratch or figuring out how a small interaction can make someone's day a little easier.</p>
 
     <h2 class="express__h2">Selected work</h2>
     <ul class="express__projects">
       {PROJECTS.map((p) => (
-        <li class={`xcard${p.restocking ? ' xcard--soon' : ''}`}>
+        <li class={`xcard xcard--${p.aisle}${p.restocking ? ' xcard--soon' : ''}`}>
           {p.coverSmall
             ? <img class="xcard__thumb" src={p.coverSmall} alt="" width="720" height="405" loading="lazy" />
             : <div class="xcard__thumb" aria-hidden="true">aisle {p.aisle}</div>}
           <div class="xcard__body">
-            <h3>{p.title}{p.type && <span class="xcard__type"> · {p.type}</span>}</h3>
+            <h3>{p.title}</h3>
+            {p.tags && <ul class="xcard__tags">{p.tags.map((t) => <li>{t}</li>)}</ul>}
             <dl>
               <div><dt>Role</dt><dd>{p.role}</dd></div>
               <div><dt>Problem</dt><dd>{p.problem}</dd></div>
               <div><dt>Outcome</dt><dd>{p.outcome}</dd></div>
             </dl>
             {projectHref(p)
-              ? <a class="xcard__link xcard__link--live" href={projectHref(p)!}>Read the case study →</a>
+              ? <a class="xcard__link xcard__link--live" href={projectHref(p)!}>Read the Case Study <span aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h9.5M8.5 4l4 4-4 4"/></svg></span></a>
               : <span class="xcard__link">In progress</span>}
           </div>
         </li>
@@ -38,20 +35,23 @@ import { PROJECTS, LINKS, RECEIPT, projectHref } from '../../data/site';
     <div class="express__cols">
       <div>
         <h2 class="express__h2">Skills</h2>
-        <ul class="express__chips">
-          {RECEIPT.map((r) => <li>{r.item}</li>)}
-        </ul>
+        {SKILLS.map((g) => (
+          <div class="express__skillset">
+            <h3>{g.group}</h3>
+            <ul class="express__chips">{g.items.map((i) => <li>{i}</li>)}</ul>
+          </div>
+        ))}
       </div>
       <div>
         <h2 class="express__h2">Experience</h2>
         <ul class="express__exp">
-          <li><strong>Role, Company</strong><span>Year – Year</span></li>
-          <li><strong>Role, Company</strong><span>Year – Year</span></li>
-          <li><strong>Education</strong><span>Year</span></li>
+          {EXPERIENCE.map((e) => (
+            <li><strong>{e.role}</strong><span>{e.dates}</span><small>{e.org}</small></li>
+          ))}
         </ul>
       </div>
     </div>
 
-    <button class="express__back" id="express-back" type="button">← back to the full store experience</button>
+    <button class="soft-btn express__back" id="express-back" type="button"><span aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3.5M7.5 4l-4 4 4 4"/></svg></span>Back to the Full Store Experience</button>
   </div>
 </section>

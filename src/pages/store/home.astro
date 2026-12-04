@@ -1,0 +1,93 @@
+---
+// Prototype home: a plain card grid, with the grocery theme in the details (shelf labels, stickers, receipt).
+import '../../styles/global.css';
+import { base, LINKS, PROJECTS, projectHref } from '../../data/site';
+const work = PROJECTS.filter((p) => p.slug && p.story);
+const stickers = ['fresh!', 'staff pick'];
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iel Clemente · UI/UX & Product Designer</title>
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+  </head>
+  <body class="hm">
+    <header class="hm-bar">
+      <a class="hm-me" href={`${base}store/home/`}><img src={`${base}logo.svg`} alt="" width="40" height="40" /><strong>iel clemente</strong></a>
+      <nav class="hm-links">
+        <span class="hm-open"><i></i>open to new roles</span>
+        <a href={`${base}store/about/`}>about</a>
+        <a href={LINKS.linkedin} target="_blank" rel="noopener">linkedin</a>
+        {LINKS.resume && <a href={LINKS.resume} target="_blank" rel="noopener">resume</a>}
+        <a href={`mailto:${LINKS.email}`}>email</a>
+      </nav>
+    </header>
+
+    <main class="hm-main">
+      <section class="hm-hello">
+        <div>
+          <h1>welcome in! i’m iel</h1>
+          <p>ui/ux &amp; product designer, based in toronto. grab a cart, two aisles are open today.</p>
+        </div>
+      </section>
+
+      <ul class="hm-grid">
+        {work.map((p, i) => (
+          <li>
+            <a class="hm-card" href={projectHref(p)!}>
+              <span class="hm-sticker">{stickers[i]}</span>
+              <span class="hm-img"><img src={p.coverSmall} alt="" width="720" height="405" /></span>
+              <span class="hm-ledge" aria-hidden="true"></span>
+              <span class="hm-tag">
+                <small>aisle {p.aisle} · {p.section}</small>
+                <strong>{p.title}</strong>
+                <span>{p.type} · ux case study <b aria-hidden="true">→</b></span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <a class="hm-receipt" href={`${base}store/about/`}>
+        <small>receipt · thanks for shopping!</small>
+        <span><em>1 × designer</em><em>ui/ux, product</em></span>
+        <span><em>1 × illustrator</em><em>yes, she drew this</em></span>
+        <span><em>location</em><em>toronto, ca</em></span>
+        <strong>more about me →</strong>
+      </a>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  .hm { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); }
+  .hm a { color: inherit; text-decoration: none; }
+  .hm-bar { display: flex; justify-content: space-between; align-items: center; padding: 20px var(--gutter); }
+  .hm-me { display: flex; gap: 10px; align-items: center; font-size: 17px; }
+  .hm-links { display: flex; gap: 22px; align-items: center; font-weight: 700; font-size: 15px; }
+  .hm-links a:hover { color: var(--rust); }
+  .hm-open { display: inline-flex; gap: 6px; align-items: center; padding: 5px 12px; border-radius: 999px; background: var(--sage); color: var(--moss); font-size: 13px; }
+  .hm-open i { width: 8px; height: 8px; border-radius: 50%; background: var(--moss); }
+  .hm-main { max-width: 1200px; margin: 0 auto; padding: 24px var(--gutter) 80px; }
+  .hm-hello { display: flex; gap: 24px; align-items: center; margin-bottom: 40px; }
+  .hm-hello h1 { font-family: var(--font-display); font-size: clamp(36px, 5vw, 60px); margin: 0 0 6px; font-weight: 400; }
+  .hm-hello p { margin: 0; color: var(--ink-muted); font-size: 18px; }
+  .hm-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px; }
+  .hm-card { position: relative; display: block; transition: transform .25s; }
+  .hm-card:hover { transform: translateY(-4px); }
+  .hm-img { display: block; border-radius: 18px; overflow: hidden; background: var(--paper-raised); box-shadow: 0 8px 24px rgba(58,36,24,.12); }
+  .hm-img img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
+  .hm-ledge { display: block; height: 14px; margin: 10px -10px 0; border-radius: 4px; background: #B9875A; box-shadow: inset 0 -4px 0 #94663F; }
+  .hm-tag { display: grid; gap: 2px; width: fit-content; margin: -2px 0 0 20px; padding: 10px 16px 12px; background: var(--paper-raised); border: 2px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; }
+  .hm-tag small { font-size: 12px; font-weight: 800; color: var(--rust); text-transform: lowercase; }
+  .hm-tag strong { font-family: var(--font-display); font-size: 28px; font-weight: 400; line-height: 1.1; }
+  .hm-tag span { font-size: 14px; color: var(--ink-muted); }
+  .hm-card:hover .hm-tag b { color: var(--rust); }
+  .hm-sticker { position: absolute; z-index: 1; top: -14px; right: 18px; width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; background: var(--sun); color: var(--ink); font-weight: 800; font-size: 14px; transform: rotate(12deg); box-shadow: 0 4px 10px rgba(58,36,24,.18); }
+  .hm-receipt { display: grid; gap: 8px; width: min(340px, 100%); margin: 64px auto 0; padding: 24px 24px 28px; background: #FFFDF8; font-family: ui-monospace, monospace; font-size: 14px; box-shadow: 0 6px 18px rgba(58,36,24,.12); transform: rotate(-1.5deg); }
+  .hm-receipt small { text-align: center; border-bottom: 2px dashed var(--line); padding-bottom: 10px; }
+  .hm-receipt span { display: flex; justify-content: space-between; }
+  .hm-receipt em { font-style: normal; }
+  .hm-receipt strong { margin-top: 8px; border-top: 2px dashed var(--line); padding-top: 10px; text-align: center; color: var(--rust); }
+  @media (max-width: 720px) { .hm-links a:not(:last-child), .hm-open { display: none; } .hm-hello { flex-direction: column; align-items: flex-start; } }
+</style>

@@ -1,13 +1,12 @@
 ---
 import '../styles/global.css';
 import '../styles/store.css';
-import { base, PROJECTS } from '../data/site';
+import { base } from '../data/site';
+// This page: bed → walk into the market → the landing ("hi, my name is iel").
+// The aisles, checkout and closing live on /store/aisles/, reached behind the awning curtain.
 import StoreNav from '../components/store/StoreNav.astro';
 import Storefront from '../components/store/Storefront.astro';
 import Directory from '../components/store/Directory.astro';
-import Aisles from '../components/store/Aisles.astro';
-import Checkout from '../components/store/Checkout.astro';
-import Closing from '../components/store/Closing.astro';
 import ExpressLane from '../components/store/ExpressLane.astro';
 import HeroBed from '../components/store/HeroBed.astro';
 ---
@@ -56,18 +55,8 @@ import HeroBed from '../components/store/HeroBed.astro';
     <main class="store">
       <Storefront />
       <Directory />
-      <Aisles />
-      <Checkout />
-      <Closing />
     </main>
 
-    <nav class="aisle-bar" id="aisle-bar" aria-label="Jump to an aisle">
-      <span class="aisle-bar__label" aria-hidden="true">aisle</span>
-      {PROJECTS.map((p) => (
-        <a href={`#aisle-${p.aisle}`} data-jump={`aisle-${p.aisle}`} data-aisle={p.aisle} aria-label={`Aisle ${p.aisle}: ${p.title}`}>{p.aisle}</a>
-      ))}
-      <a href="#checkout" data-jump="checkout" class="aisle-bar__checkout">checkout</a>
-    </nav>
     <div class="jump-veil" id="jump-veil" aria-hidden="true"></div>
 
     <main class="express-main">

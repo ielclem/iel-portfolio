@@ -15,6 +15,7 @@ const IDLE_AFTER_MS = 220;     // stop scrolling this long and the character swi
 // --------------------------------------------------------------------------
 
 const root = document.documentElement;
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // we place the scroll ourselves
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // The sprite (walk-sprite.webp) holds 11 frames side by side:
@@ -98,7 +99,8 @@ type Petal = { x: number; y: number; size: number; speed: number; sway: number; 
 
 // Until the sprite loads, a simple petal shape is drawn instead.
 const PETAL_SPRITE = new Image();
-PETAL_SPRITE.src = `${(document.querySelector('.sf') as HTMLElement | null)?.dataset.base ?? '/'}store/petal-sprite-64.png`;
+const sfBase = (document.querySelector('.sf') as HTMLElement | null)?.dataset.base;
+if (sfBase) PETAL_SPRITE.src = `${sfBase}store/petal-sprite-64.png`; // only the parked storefront has petals
 
 // ---- Storefront light follows the pointer a little (mouse/trackpad only) ----
 {
@@ -264,6 +266,40 @@ function focusTarget(key: string) {
   heading.focus({ preventScroll: true });
 }
 
+
+// "go shopping!" → the aisles page, behind the awning curtain: the navbar's scalloped awning
+// drops down like a shop blind until it covers the screen, the browser moves to /store/aisles/,
+// and that page opens with the blind down and rolls it back up (curtainUp).
+const CURTAIN_DOWN = 0.75, CURTAIN_UP = 0.8; // seconds
+function curtainDown(then: () => void) {
+  const c = document.createElement('div');
+  c.className = 'curtain';
+  // Iel's doodle face from the nav, so it can wink (its eye and wink lines are separate parts).
+  const logo = document.createElement('span');
+  logo.className = 'curtain__logo';
+  const face = document.querySelector('.snav .logo-face');
+  if (face) logo.appendChild(face.cloneNode(true));
+  c.appendChild(logo);
+  document.body.appendChild(c);
+  gsap.timeline({ onComplete: then })
+    .fromTo(c, { yPercent: -100, y: -24 }, { yPercent: 0, y: 0, duration: CURTAIN_DOWN, ease: 'power2.in' })
+    .fromTo(logo, { scale: 0.6, rotation: -10 }, { scale: 1, rotation: 0, duration: 0.4, ease: 'back.out(3)' }, CURTAIN_DOWN - 0.25)
+    .to(logo, { rotation: 10, duration: 0.25, ease: 'back.out(3)' }, CURTAIN_DOWN + 0.1) // the same tilt as hovering the nav logo…
+    .call(() => logo.classList.add('is-winking'), [], CURTAIN_DOWN + 0.15) // …and a wink
+    .to({}, { duration: 0.45 }); // hold so the wink is seen
+}
+// The other half, on the aisles page: it starts with the blind down; roll it up.
+function curtainUp() {
+  const c = document.getElementById('curtain-arrive');
+  try { sessionStorage.removeItem('ic-curtain'); } catch {}
+  if (!c || c.hidden) return;
+  if (reduceMotion.matches) { c.remove(); return; }
+  gsap.to(c, { yPercent: -100, y: -24, duration: CURTAIN_UP, ease: 'power2.inOut', delay: 0.15, onComplete: () => c.remove() });
+}
+curtainUp();
+// Coming back with the browser's Back button can restore the landing with the blind down: clear it.
+addEventListener('pageshow', (e) => { if (e.persisted) document.querySelectorAll('.curtain:not(#curtain-arrive)').forEach((el) => el.remove()); });
+
 function jumpTo(key: string) {
   const go = () => {
     const top = targetTop(key);
@@ -299,6 +335,7 @@ const panelsEl = Array.from(document.querySelectorAll<HTMLElement>('.aisle'));
 let barQueued = false;
 function updateBar() {
   barQueued = false;
+  if (!bar || !aislesEl || !checkoutEl) return; // no aisle bar on the cart home
   if (root.dataset.mode === 'express') return bar.classList.remove('is-visible');
   const line = innerHeight * 0.55;
   bar.classList.toggle('is-visible', aislesEl.getBoundingClientRect().top < line && checkoutEl.getBoundingClientRect().top > line);
@@ -329,9 +366,23 @@ document.addEventListener('click', (e) => {
   if (!menuList.hidden && !t.closest('.aisles-menu')) setMenu(false);
   const link = t.closest<HTMLAnchorElement>('a[data-jump]');
   if (!link || root.dataset.mode === 'express') return;
+  const key = link.dataset.jump!;
+  // The target lives on the other page (store / aisles): let the link navigate,
+  // behind the awning curtain if the link asks for it.
+  if (!document.getElementById(key)) {
+    if (link.dataset.transition === 'curtain' && !reduceMotion.matches) {
+      e.preventDefault();
+      setMenu(false);
+      curtainDown(() => {
+        try { sessionStorage.setItem('ic-curtain', '1'); } catch {}
+        location.href = link.href;
+      });
+    }
+    return;
+  }
   e.preventDefault();
   setMenu(false);
-  jumpTo(link.dataset.jump!);
+  jumpTo(key);
 });
 
 // ---- Store animations -----------------------------------------------------
@@ -339,6 +390,9 @@ let mm: gsap.MatchMedia | null = null;
 
 function initStore() {
   mm = gsap.matchMedia();
+  // The walk-in (storefront) runs if it's on the page; the parked directory/aisles/checkout/closing
+  // scenes only run when their markup is there too.
+  const has = (sel: string) => !!document.querySelector(sel);
 
   mm.add(
     {
@@ -351,6 +405,7 @@ function initStore() {
       if (reduce) return; // everything is already visible and static
 
       // ---------- Storefront: walk to the door, doors open, push inside
+      if (has('.sf')) {
       const sfWalker = document.getElementById('sf-walker') as HTMLElement;
       const sfWorld = document.getElementById('sf-world') as HTMLElement;
       const WALK_END = 4.5;
@@ -377,8 +432,10 @@ function initStore() {
         .to('#sf-world', { scale: 6, transformOrigin: '60.3% 71.6%', duration: 4, ease: 'power2.in' }, 5) // centre of the doorway
         .to(sfWalker, { autoAlpha: 0, duration: 1 }, 5.6)
         .to('#sf-veil', { autoAlpha: 1, duration: 1.4 }, 7.6);
+      }
 
       // ---------- Directory: signs drop in on their wires and swing
+      if (has('.dir__title')) {
       const dirTitle = SplitText.create('.dir__title', { type: 'words,chars' });
       gsap.from(dirTitle.chars, {
         yPercent: -120, rotation: () => gsap.utils.random(-30, 30), autoAlpha: 0,
@@ -390,8 +447,10 @@ function initStore() {
         stagger: 0.12, duration: 1.6, ease: 'elastic.out(1, 0.35)',
         scrollTrigger: { trigger: '.dir__signs', start: 'top 85%' },
       });
+      }
 
       // ---------- Aisles
+      if (!has('.aisles__track')) return;
       if (desktop) {
         const track = document.querySelector('.aisles__track') as HTMLElement;
         const panels = gsap.utils.toArray<HTMLElement>('.aisle');
@@ -399,7 +458,8 @@ function initStore() {
         const endcaps = gsap.utils.toArray<HTMLElement>('.endcap');
         const distance = () => track.scrollWidth - innerWidth;
 
-        const swing = endcaps.map((el) => gsap.quickTo(el, 'rotation', { duration: 0.35, ease: 'power2.out' }));
+        // A fresh tween each time (not quickTo): the settle below overwrites it, and a quickTo can't recover from that.
+        const swing = endcaps.map((el) => (r: number) => gsap.to(el, { rotation: r, duration: 0.35, ease: 'power2.out', overwrite: true }));
 
         const hTween = gsap.to(track, {
           x: () => -distance(),
@@ -440,14 +500,19 @@ function initStore() {
         });
 
         // Products pop and titles bounce as each aisle comes into view.
-        panels.forEach((panel) => {
-          const title = SplitText.create(panel.querySelector('.aisle__title'), { type: 'words,chars' });
-          const tl = gsap.timeline({
-            scrollTrigger: { trigger: panel, containerAnimation: hTween, start: 'left 65%', toggleActions: 'play none none reverse' },
-          });
+        panels.forEach((panel, i) => {
+          const title = SplitText.create(panel.querySelector('.aisle__title'), { type: 'words' });
+          // The first aisle is already on screen when you arrive, so it plays straight away
+          // (a scroll trigger at the very start of the track would wait for the first scroll).
+          const tl = i === 0
+            ? gsap.timeline({ delay: 0.35 })
+            : gsap.timeline({
+                scrollTrigger: { trigger: panel, containerAnimation: hTween, start: 'left 65%', toggleActions: 'play none none reverse' },
+              });
           tl.from(panel.querySelectorAll('.product, .caution-tape'), { y: 70, autoAlpha: 0, rotation: () => gsap.utils.random(-12, 12), stagger: 0.05, duration: 0.6, ease: 'back.out(2.2)' })
-            .from(title.chars, { yPercent: 110, autoAlpha: 0, stagger: 0.03, duration: 0.5, ease: 'back.out(3)' }, 0.1)
-            .from(panel.querySelectorAll('.aisle__label, .aisle__tagline, .price-tag'), { y: 20, autoAlpha: 0, stagger: 0.08, duration: 0.4 }, 0.3);
+            .from(panel.querySelector('.aisle__card'), { y: 24, autoAlpha: 0, duration: 0.45, ease: 'back.out(2)' }, 0.1)
+            .from(title.words, { yPercent: 60, autoAlpha: 0, stagger: 0.04, duration: 0.4, ease: 'back.out(2.5)' }, 0.2)
+            .from(panel.querySelectorAll('.aisle__name, .aisle__tags li, .aisle__cta, .price-tag'), { y: 20, autoAlpha: 0, stagger: 0.08, duration: 0.4 }, 0.3);
         });
 
         // Checkout: hold the section in place while the receipt prints,
@@ -485,7 +550,14 @@ function initStore() {
   );
 
   // Shared by desktop and phone (not reduced motion).
-  mm.add('(prefers-reduced-motion: no-preference)', () => {
+  if (has('#closing-sign')) mm.add('(prefers-reduced-motion: no-preference)', () => {
+    // ---------- Aisles → checkout: the store scene fades out as checkout rises in (a soft cross-fade, no hard edge)
+    if (has('#aisles')) {
+      const fade = { trigger: '#checkout', start: 'top bottom', end: 'top 35%', scrub: true };
+      gsap.fromTo('#aisles', { autoAlpha: 1 }, { autoAlpha: 0, ease: 'power1.in', immediateRender: false, scrollTrigger: fade });
+      gsap.fromTo('#checkout', { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, ease: 'power1.out', scrollTrigger: { ...fade } });
+    }
+
     // ---------- Checkout title
     const checkoutTitle = SplitText.create('.checkout__title', { type: 'words' });
     gsap.from(checkoutTitle.words, {
@@ -556,10 +628,12 @@ if (!startExpress) {
   // Wait for fonts so SplitText measures the real letters.
   document.fonts.ready.then(() => {
     initStore();
+    ScrollTrigger.refresh(); // measure the pinned walk-in now, not on the next frame
     // Arriving from a case study's "back to aisle N" link: land on that aisle.
     const key = location.hash.slice(1);
-    if (/^(aisle-\d+|checkout|closing)$/.test(key)) {
-      requestAnimationFrame(() => { ScrollTrigger.refresh(); jumpTo(key); });
+    if (/^(storefront|directory|aisle-\d+|checkout|closing)$/.test(key)) {
+      // Wait a beat so the pinned walk-in has measured itself before working out where the target sits.
+      requestAnimationFrame(() => { ScrollTrigger.refresh(); setTimeout(() => { ScrollTrigger.refresh(); jumpTo(key); }, 120); });
     }
   });
 }
@@ -853,8 +927,8 @@ if (hero && root.dataset.hero === 'on') {
   });
 }
 
-// The logo goes back to the very start: Iel asleep again. (Recruiter mode is kept,
-// so a recruiter clicking the logo stays on the work.)
-document.querySelector('.snav [data-sleep]')?.addEventListener('click', () => {
+// "head home for the night" (closing section) goes back to the very start: Iel asleep in bed again.
+// (Recruiter mode is kept, so a recruiter stays on the work.)
+document.querySelectorAll('[data-sleep]').forEach((el) => el.addEventListener('click', () => {
   try { sessionStorage.removeItem('ic-woke'); } catch {}
-});
+}));

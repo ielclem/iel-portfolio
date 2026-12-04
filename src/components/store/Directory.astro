@@ -1,23 +1,28 @@
 ---
-import { PROJECTS } from '../../data/site';
+// Landing: where the walk-in ends. The main "home" of the store, before the aisles.
+// "go shopping!" drops the awning curtain and goes over to the aisles page; "view my works" opens recruiter mode (the list view).
+// (The old hanging-sign directory lives in git history if it's ever wanted back.)
+import { base, PROJECTS } from '../../data/site';
+const names = PROJECTS.filter((p) => p.slug).map((p) => p.title.toLowerCase());
 ---
-<section id="directory" class="dir" aria-labelledby="dir-title">
-  <div class="dir__head">
-    <h2 id="dir-title" class="dir__title split">store directory</h2>
-    <p class="dir__sub">Pick an aisle, or keep scrolling to browse them all.</p>
+<section id="directory" class="dir land" aria-labelledby="dir-title">
+  <p class="land__role">ui/ux &amp; product designer · toronto</p>
+  <h2 id="dir-title" class="land__title">hi, my name is iel,<br /><span>like the grocery aisle</span></h2>
+  <p class="land__sub">{names.length} aisles are open today: {names.join(' and ')}.</p>
+  <div class="land__actions">
+    <a class="blob-btn blob-btn--primary" href={`${base}store/aisles/`} data-jump="aisle-1" data-transition="curtain">go shopping!</a>
+    <span class="land__or">or</span>
+    <a class="blob-btn blob-btn--secondary" href="#recruiter" id="land-recruit">
+      view my works
+      <svg class="blob-btn__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
   </div>
-  <ol class="dir__signs" style={`--signs:${PROJECTS.length}`}>
-    {PROJECTS.map((p, i) => (
-      <li>
-        <a class={`hsign${p.restocking ? ' hsign--restock' : ''}`} href={`#aisle-${p.aisle}`} data-jump={`aisle-${p.aisle}`} data-aisle-index={i}>
-          <span class="hsign__wires" aria-hidden="true"></span>
-          <span class="hsign__board boil">
-            <span class="hsign__num">aisle {p.aisle}</span>
-            <span class="hsign__title">{p.title}</span>
-            {p.restocking && <span class="hsign__tape" aria-hidden="true">restocking</span>}
-          </span>
-        </a>
-      </li>
-    ))}
-  </ol>
 </section>
+
+<script>
+  // "view my works" = recruiter mode, the same switch as the one in the nav.
+  document.getElementById('land-recruit')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.getElementById('express-toggle')?.click();
+  });
+</script>

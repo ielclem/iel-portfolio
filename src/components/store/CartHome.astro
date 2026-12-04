@@ -1,0 +1,168 @@
+---
+// Home: Iel in a grocery cart (left), the projects as cards (right).
+// Hovering an item in the cart lights its card, and hovering a card pops its item out of the cart.
+// The cart, items and background are placeholder shapes until Iel's drawing is ready:
+// swap each .cart-item__art for an <img> of its layer (same canvas, so positions stay put).
+import { base, LINKS, PROJECTS, projectHref } from '../../data/site';
+
+const work = PROJECTS.filter((p) => p.slug && p.story);
+const DEV = import.meta.env.DEV;
+// Item spots in the cart, in % of the scene box. Lumify and Keepsake come from the projects; About is extra.
+const spots: Record<string, { x: number; y: number; r: number }> = {
+  lumify: { x: 33, y: 36, r: -10 },
+  keepsake: { x: 49, y: 40, r: 6 },
+  about: { x: 64, y: 37, r: 12 },
+};
+const blurbs: Record<string, string> = { lumify: 'skincare app + device', keepsake: 'ar greeting cards' };
+---
+<section class="ch" id="home" aria-labelledby="home-title">
+  <!-- the scene: loose background, Iel in the cart, products piled in it -->
+  <div class="ch-scene">
+    <div class="ch-scene__bg" aria-hidden="true">
+      <span class="ch-lamp" style="left:18%"></span><span class="ch-lamp" style="left:52%"></span><span class="ch-lamp" style="left:84%"></span>
+      <span class="ch-shelf" style="top:34%"></span><span class="ch-shelf" style="top:54%"></span>
+      <span class="ch-floor"></span>
+    </div>
+
+    <!-- placeholder cart (Iel's drawing goes here) -->
+    <svg class="ch-cart" viewBox="0 0 400 300" aria-hidden="true">
+      <circle cx="200" cy="58" r="34" fill="#F4D7B8" stroke="#3A2418" stroke-width="6" />
+      <path d="M176 52q8-8 16 0M208 52q8-8 16 0M188 74q12 9 24 0" fill="none" stroke="#3A2418" stroke-width="5" stroke-linecap="round" />
+      <path d="M30 112h46l14 112h220l26-112" fill="#FDF5E6" stroke="#3A2418" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M86 140h262M92 170h248M98 200h236M150 112v112M210 112v112M270 112v112" stroke="#C9A985" stroke-width="4" />
+      <path d="M30 112L8 92" stroke="#3A2418" stroke-width="7" stroke-linecap="round" />
+      <circle cx="120" cy="258" r="18" fill="#FDF5E6" stroke="#3A2418" stroke-width="7" />
+      <circle cx="290" cy="258" r="18" fill="#FDF5E6" stroke="#3A2418" stroke-width="7" />
+    </svg>
+
+    {Object.entries(spots).map(([key, s]) => {
+      const p = work.find((x) => x.slug === key);
+      const href = p ? projectHref(p)! : `${base}store/about/`;
+      const label = p ? p.title : 'about me';
+      return (
+        <a class={`cart-item cart-item--${key}`} data-link={key} href={href}
+          style={`left:${s.x}%;top:${s.y}%;--r:${s.r}deg`} aria-label={`${label}${p ? ', case study' : ''}`}>
+          <span class="cart-item__art" aria-hidden="true"></span>
+          <span class="cart-item__tag" aria-hidden="true">{label.toLowerCase()}</span>
+        </a>
+      );
+    })}
+    {DEV && <p class="ch-note">placeholder art · swap in your drawing layers</p>}
+  </div>
+
+  <!-- the words and the work -->
+  <div class="ch-side">
+    <div class="ch-hello">
+      <h1 id="home-title">welcome in! i’m iel</h1>
+      <p>ui/ux &amp; product designer in toronto. two projects in the cart today, pick one up.</p>
+    </div>
+    <ul class="ch-cards">
+      {work.map((p) => (
+        <li>
+          <a class={`ch-card ch-card--${p.slug}`} data-link={p.slug} href={projectHref(p)!}>
+            <span class="ch-card__img"><img src={p.coverSmall} alt="" width="720" height="405" /></span>
+            <span class="ch-card__body">
+              <small>aisle {p.aisle} · {p.section}</small>
+              <strong>{p.title.toLowerCase()}</strong>
+              <span>{blurbs[p.slug!] ?? p.type} <b aria-hidden="true">→</b></span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <a class="ch-about" data-link="about" href={`${base}store/about/`}>more about me <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+
+<footer class="ch-foot" id="checkout">
+  <p id="closing">thanks for stopping by! come say hello:</p>
+  <ul>
+    <li><a href={`mailto:${LINKS.email}`}>{LINKS.email}</a></li>
+    <li><a href={LINKS.linkedin} target="_blank" rel="noopener">linkedin</a></li>
+    {LINKS.resume && <li><a href={LINKS.resume} target="_blank" rel="noopener">resume</a></li>}
+  </ul>
+</footer>
+
+<script>
+  // Hovering (or focusing) anything with a data-link lights every element sharing it:
+  // a cart item and its card always light together.
+  const all = Array.from(document.querySelectorAll<HTMLElement>('.ch [data-link]'));
+  const light = (key: string | null) => all.forEach((el) => el.classList.toggle('is-lit', el.dataset.link === key));
+  all.forEach((el) => {
+    el.addEventListener('pointerenter', () => light(el.dataset.link!));
+    el.addEventListener('pointerleave', () => light(null));
+    el.addEventListener('focus', () => light(el.dataset.link!));
+    el.addEventListener('blur', () => light(null));
+  });
+</script>
+
+<style>
+  .ch {
+    --lumify: #6E4F9E; --lumify-bg: #F1EAF8; --keepsake: #E07B2E; --keepsake-bg: #FFEBD6; --about: var(--moss); --about-bg: var(--sage);
+    display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: center;
+    min-height: 100svh; padding: calc(var(--nav-h, 76px) + 32px) var(--gutter) 40px; box-sizing: border-box;
+  }
+
+  /* scene */
+  .ch-scene { position: relative; aspect-ratio: 4 / 3.4; border-radius: 28px; overflow: visible; }
+  .ch-scene__bg { position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
+    background: radial-gradient(ellipse 70% 60% at 50% 20%, #FEEAD2, #FBD7AE 60%, #F6C48E); }
+  .ch-lamp { position: absolute; top: 0; width: 64px; height: 34px; translate: -50% 0; border-radius: 0 0 40px 40px; background: #3A2418;
+    box-shadow: 0 30px 70px 30px rgba(255, 226, 170, .55); }
+  .ch-lamp::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 3px; height: 40px; background: #3A2418; }
+  .ch-shelf { position: absolute; left: 6%; right: 6%; height: 12px; border-radius: 4px; background: #C08A5A; box-shadow: inset 0 -4px 0 #9A6A40; opacity: .55; }
+  .ch-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 26%; background: repeating-linear-gradient(90deg, #E9B57E 0 60px, #E3AC73 60px 120px); }
+  .ch-cart { position: absolute; left: 50%; bottom: 6%; width: 74%; translate: -50% 0; }
+  .ch-note { position: absolute; left: 16px; bottom: 10px; margin: 0; font-size: 12px; color: var(--ink-muted); }
+
+  .cart-item { position: absolute; width: 15%; aspect-ratio: 3 / 4; translate: -50% 0; rotate: var(--r); z-index: 2;
+    transition: translate .35s cubic-bezier(.3,1.6,.5,1), rotate .35s cubic-bezier(.3,1.6,.5,1); }
+  .cart-item__art { display: block; width: 100%; height: 100%; border: 5px solid var(--ink); box-sizing: border-box; }
+  .cart-item--lumify .cart-item__art { border-radius: 40% 40% 14px 14px; background: var(--lumify-bg); }   /* a bottle */
+  .cart-item--keepsake .cart-item__art { border-radius: 10px; background: var(--keepsake-bg); rotate: 90deg; scale: .9; } /* a card */
+  .cart-item--about .cart-item__art { border-radius: 50% 50% 12px 12px; background: var(--about-bg); }      /* a name tag */
+  .cart-item__tag { position: absolute; left: 50%; bottom: calc(100% + 10px); translate: -50% 6px; white-space: nowrap;
+    padding: 5px 11px; border-radius: 999px; font: 800 13px/1 var(--font-body); background: var(--paper-raised);
+    box-shadow: 0 6px 16px -6px rgba(58,36,24,.35); opacity: 0; transition: opacity .2s, translate .25s; pointer-events: none; }
+  .cart-item.is-lit { translate: -50% -28%; rotate: 0deg; z-index: 3; }
+  .cart-item.is-lit .cart-item__tag { opacity: 1; translate: -50% 0; }
+  .cart-item--lumify .cart-item__tag { color: var(--lumify); }
+  .cart-item--keepsake .cart-item__tag { color: var(--keepsake); }
+  .cart-item--about .cart-item__tag { color: var(--about); }
+  .cart-item:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; border-radius: 12px; }
+
+  /* side */
+  .ch-hello h1 { font: 400 clamp(36px, 4.4vw, 58px)/1.05 var(--font-display); margin: 0 0 10px; }
+  .ch-hello p { margin: 0; font-size: 18px; color: var(--ink-muted); max-width: 34ch; }
+  .ch-cards { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .ch-card { display: block; height: 100%; border-radius: 20px; overflow: hidden; color: var(--ink); text-decoration: none;
+    background: var(--paper-raised); box-shadow: 0 10px 28px -14px rgba(58,36,24,.35);
+    transition: translate .25s, background .2s, box-shadow .25s; }
+  .ch-card__img { display: block; aspect-ratio: 1; overflow: hidden; }
+  .ch-card__img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: scale .4s; }
+  .ch-card__body { display: grid; gap: 3px; padding: 14px 16px 16px; }
+  .ch-card__body small { font: 700 12px/1.2 var(--font-body); color: var(--ink-muted); }
+  .ch-card__body strong { font: 400 26px/1.1 var(--font-display); }
+  .ch-card__body span { font-size: 14px; color: var(--ink-muted); }
+  .ch-card--lumify { --c: var(--lumify); --cbg: var(--lumify-bg); }
+  .ch-card--keepsake { --c: var(--keepsake); --cbg: var(--keepsake-bg); }
+  .ch-card.is-lit { translate: 0 -6px; background: var(--cbg); box-shadow: 0 18px 34px -16px rgba(58,36,24,.4); }
+  .ch-card.is-lit strong, .ch-card.is-lit b { color: var(--c); }
+  .ch-card.is-lit .ch-card__img img { scale: 1.04; }
+  .ch-card:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+  .ch-about { display: inline-block; margin-top: 18px; font-weight: 800; color: var(--ink); text-decoration: none; }
+  .ch-about.is-lit { color: var(--about); }
+
+  .ch-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; padding: 28px var(--gutter) 40px; color: var(--ink-muted); font-weight: 600; }
+  .ch-foot p { margin: 0; }
+  .ch-foot ul { display: flex; gap: 18px; list-style: none; margin: 0; padding: 0; }
+  .ch-foot a { color: var(--ink); font-weight: 800; }
+  .ch-foot a:hover { color: var(--rust); }
+
+  @media (max-width: 900px) {
+    .ch { grid-template-columns: 1fr; min-height: 0; }
+    .ch-scene { max-width: 560px; width: 100%; margin-inline: auto; }
+  }
+  @media (max-width: 480px) { .ch-cards { grid-template-columns: 1fr; } .ch-card__img { aspect-ratio: 16 / 10; } }
+  @media (prefers-reduced-motion: reduce) { .cart-item, .ch-card, .ch-card__img img { transition: none; } }
+</style>

@@ -1,5 +1,5 @@
 ---
-import { STORE_NAME, RECEIPT } from '../../data/site';
+import { base, STORE_NAME, RECEIPT } from '../../data/site';
 ---
 <section id="checkout" class="checkout" aria-labelledby="checkout-title">
   <div class="checkout__left">
@@ -46,6 +46,7 @@ import { STORE_NAME, RECEIPT } from '../../data/site';
         <hr />
         <p class="receipt__about-title">about the designer</p>
         <p class="receipt__about">A short paragraph about you goes here: where you're from, what you care about in design, and what you're looking for next. Keep it warm and first person.</p>
+        <p class="receipt__more"><a href={`${base}store/about/`}>more about me →</a></p>
         <div class="receipt__barcode" aria-hidden="true"></div>
         <p class="receipt__thanks">thank you for shopping!</p>
       </div>

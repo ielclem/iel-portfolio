@@ -1,40 +1,43 @@
 ---
-import { base, LINKS, PROJECTS } from '../../data/site';
+import { base, LINKS, PROJECTS, projectHref } from '../../data/site';
+import LogoFace from '../LogoFace.astro';
 ---
 <header class="snav">
-  <a class="snav__brand" href={`${base}store/`} data-sleep aria-label="Iel Clemente, back to the start">
-    <img src={`${base}logo.svg`} alt="" width="44" height="44" />
-    <span class="snav__text">
-      <span class="snav__name">iel clemente</span>
-      <span class="snav__role">product designer</span>
-    </span>
+  <a class="snav__brand" href={`${base}store/#directory`} data-jump="directory" aria-label="Iel Clemente, home">
+    <LogoFace />
+    <span class="snav__name">iel clemente</span>
   </a>
 
   <nav class="snav__right" aria-label="Main">
     <div class="aisles-menu">
       <button class="aisles-menu__btn" id="aisles-btn" type="button" aria-expanded="false" aria-controls="aisles-list">
-        aisles <span aria-hidden="true">▾</span>
+        aisles <svg class="aisles-menu__caret" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <ul class="aisles-menu__list" id="aisles-list" hidden>
         {PROJECTS.map((p) => (
           <li>
-            <a href={`#aisle-${p.aisle}`} data-jump={`aisle-${p.aisle}`}>
+            <a href={`${base}store/aisles/#aisle-${p.aisle}`} data-jump={`aisle-${p.aisle}`} data-aisle={p.aisle}>
               <span class="aisles-menu__num">{p.aisle}</span>
-              <span>{p.title}{p.restocking && <em> · restocking</em>}</span>
+              <span class="aisles-menu__text"><strong>{p.title}{p.restocking && <em> · restocking</em>}</strong><small>{p.section}</small></span>
             </a>
           </li>
         ))}
-        <li><a href="#checkout" data-jump="checkout"><span class="aisles-menu__num">$</span><span>checkout · about</span></a></li>
-        <li><a href="#closing" data-jump="closing"><span class="aisles-menu__num">@</span><span>contact</span></a></li>
+        <li><a href={`${base}store/aisles/#checkout`} data-jump="checkout"><span class="aisles-menu__num">$</span><span class="aisles-menu__text"><strong>checkout</strong><small>about me, on a receipt</small></span></a></li>
+        <li><a href={`${base}store/aisles/#closing`} data-jump="closing"><span class="aisles-menu__num">@</span><span class="aisles-menu__text"><strong>contact</strong><small>come say hello</small></span></a></li>
       </ul>
     </div>
     <button class="express-toggle" id="express-toggle" type="button" aria-pressed="false">
-      <span class="express-toggle__label">recruiter mode</span>
+      <i class="express-toggle__dot" aria-hidden="true"></i><span class="express-toggle__label">recruiter mode</span>
     </button>
+    <a class="snav__about" href={`${base}store/about/`}>about</a>
+    <svg class="snav__divider" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+      <g fill="currentColor"><circle cx="10" cy="4.6" r="4"/><circle cx="15.4" cy="10" r="4"/><circle cx="10" cy="15.4" r="4"/><circle cx="4.6" cy="10" r="4"/></g>
+      <circle cx="10" cy="10" r="3" fill="var(--paper-raised)"/>
+    </svg>
     <ul class="snav__links">
       <li><a href={LINKS.linkedin} target="_blank" rel="noopener">linkedin</a></li>
       <li><a href={`mailto:${LINKS.email}`} title={LINKS.email}>email</a></li>
-      <li>{LINKS.resume ? <a href={LINKS.resume} target="_blank" rel="noopener">resume</a> : <span class="soon" title="Résumé coming soon">resume</span>}</li>
+      <li>{LINKS.resume ? <a href={LINKS.resume} target="_blank" rel="noopener">resume</a> : <span class="soon" title="Resume coming soon">resume</span>}</li>
     </ul>
   </nav>
 </header>

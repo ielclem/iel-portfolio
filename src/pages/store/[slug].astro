@@ -1,29 +1,30 @@
 ---
-// Product page: one case study, framed as a product picked off the shelf.
+// Case study: short and skimmable on purpose (recruiters skim). A sticky sidebar tracks
+// where you are; one reading column holds a facts card, a tl;dr, and four short sections.
 import '../../styles/global.css';
 import '../../styles/product.css';
-import { base, LINKS, LOREM, PROJECTS, projectHref, type Figure, type Project } from '../../data/site';
+import Figures from '../../components/store/CsFigures.astro';
+import { base, LINKS, PROJECTS, projectHref, type Project } from '../../data/site';
 
 export function getStaticPaths() {
-  return PROJECTS.filter((p) => p.slug).map((p) => ({ params: { slug: p.slug }, props: { project: p } }));
+  return PROJECTS.filter((p) => p.slug && p.story).map((p) => ({ params: { slug: p.slug }, props: { project: p } }));
 }
 
 const { project: p } = Astro.props as { project: Project };
-const stocked = PROJECTS.filter((x) => x.slug);
+const s = p.story!;
+const stocked = PROJECTS.filter((x) => x.slug && x.story);
 const next = stocked[(stocked.indexOf(p) + 1) % stocked.length];
-const back = `${base}store/#aisle-${p.aisle}`;
-const f = p.figures ?? {};
+const back = `${base}store/aisles/#aisle-${p.aisle}`;
 
-const sections: { id: string; label: string; title: string; paras: string[]; figures?: Figure[] }[] = [
-  { id: 'background', label: 'background', title: 'Where it started', paras: [LOREM.para, LOREM.para2], figures: f.background },
-  { id: 'problem', label: 'the problem', title: 'What needed fixing', paras: [LOREM.para], figures: f.problem },
-  { id: 'process', label: 'the process', title: 'How it came together', paras: [LOREM.para, LOREM.para2], figures: f.process },
-  { id: 'solution', label: 'solution & outcome', title: 'What shipped, and what changed', paras: [LOREM.para, LOREM.para2], figures: f.solution },
+const nav = [
+  { id: 'tldr', label: 'tl;dr' },
+  { id: 'problem', label: 'problem' },
+  { id: 'process', label: 'process' },
+  { id: 'solution', label: 'solution' },
+  { id: 'outcome', label: 'outcome' },
 ];
-
-const facts: [string, string | undefined][] = [
-  ['Type', p.type], ['Role', p.role], ['Timeline', p.timeline], ['Team', p.team], ['Ingredients', p.tools],
-];
+const facts: [string, string | undefined][] = [['role', p.role], ['timeline', p.timeline], ['team', p.team], ['tools', p.tools]];
+import Lightbox from '../../components/store/Lightbox.astro';
 ---
 <html lang="en">
   <head>
@@ -33,101 +34,145 @@ const facts: [string, string | undefined][] = [
     <meta name="description" content={`${p.title}: ${p.type}. A case study by Iel Clemente, product designer.`} />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
   </head>
-  <body class="pp">
-    <header class="pp-nav">
-      <a class="pp-nav__back" href={back}><span aria-hidden="true">←</span> back to aisle {p.aisle}</a>
-      <a class="pp-nav__brand" href={`${base}store/`} data-sleep aria-label="Iel Clemente, back to the start">
-        <img src={`${base}logo.svg`} alt="" width="40" height="40" />
-        <span>iel clemente</span>
-      </a>
-      <a class="pp-nav__contact" href={`mailto:${LINKS.email}`}>email me</a>
-    </header>
-
-    <main>
-      <!-- the product -->
-      <section class="pp-hero" aria-labelledby="pp-title">
-        <div class="pp-pack">
-          <span class="pp-pack__sticker">aisle {p.aisle} · {p.section}</span>
-          <img class="pp-pack__img" src={p.cover} alt={`${p.title} cover`} width="2160" height="1215" fetchpriority="high" />
-        </div>
-
-        <div class="pp-hero__text">
-          <h1 id="pp-title" class="pp-title">{p.title}</h1>
-          <p class="pp-tagline">{p.tagline}</p>
-
-          <aside class="facts" aria-label="Project facts">
-            <p class="facts__head">Project Facts</p>
-            <p class="facts__serving">1 case study · about 5 min read</p>
-            <dl>
-              {facts.map(([k, v]) => v && <div><dt>{k}</dt><dd>{v}</dd></div>)}
-            </dl>
-            <p class="facts__outcome"><span>Outcome</span>{p.outcome}</p>
-          </aside>
-
-          {p.video && <a class="pp-video" href={p.video.href} target="_blank" rel="noopener">▶ {p.video.label}</a>}
-        </div>
-      </section>
-
-      <!-- tl;dr -->
-      <section class="pp-tldr" aria-labelledby="tldr-title">
-        <h2 id="tldr-title" class="pp-label">tl;dr</h2>
-        <p>{LOREM.para}</p>
-      </section>
-
-      {sections.map((s) => (
-        <section class="pp-section reveal" id={s.id} aria-labelledby={`${s.id}-title`}>
-          <div class="pp-section__text">
-            <p class="pp-label">{s.label}</p>
-            <h2 id={`${s.id}-title`} class="pp-h2">{s.title}</h2>
-            {s.paras.map((t) => <p>{t}</p>)}
-          </div>
-          {s.figures?.map((fig) => (
-            <figure class="pp-figure">
-              <a href={fig.src} target="_blank" rel="noopener" aria-label={`Open full size: ${fig.alt}`}>
-                <img src={fig.src} alt={fig.alt} width="2160" height="1215" loading="lazy" decoding="async" />
-              </a>
-              <figcaption>{fig.caption}</figcaption>
-            </figure>
-          ))}
-        </section>
-      ))}
-
-      <!-- next product -->
-      <section class="pp-next" aria-labelledby="next-title">
-        <p class="pp-label">you might also like</p>
-        <a class="pp-next__card" href={projectHref(next)!}>
-          <img src={next.coverSmall} alt="" width="720" height="405" loading="lazy" />
-          <span class="pp-next__text">
-            <span class="pp-next__aisle">aisle {next.aisle} · {next.section}</span>
-            <span id="next-title" class="pp-next__title">{next.title}</span>
-            <span class="pp-next__type">{next.type} →</span>
-          </span>
+  <body class={`cs cs--${p.aisle}`}>
+    <div class="cs-wrap">
+      <!-- sidebar: who, where you are, how to get back -->
+      <aside class="cs-side" aria-label="Case study navigation">
+        <a class="soft-btn cs-back" href={back}><span aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3.5M7.5 4l-4 4 4 4"/></svg></span>Back to the Store</a>
+        <a class="cs-me" href={`${base}store/#directory`} aria-label="Iel Clemente, home">
+          <img src={`${base}logo.svg`} alt="" width="48" height="48" />
+          <span><strong>iel clemente</strong><small>product designer · toronto</small></span>
         </a>
-        <a class="pp-backlink" href={back}>← back to the store</a>
-      </section>
-    </main>
+        <nav class="cs-nav" aria-label="Sections">
+          <ol>
+            {nav.map((n) => <li><a href={`#${n.id}`} data-section={n.id}><span class="cs-nav__dot" aria-hidden="true"></span>{n.label}</a></li>)}
+          </ol>
+        </nav>
+        <p class="cs-links">
+          <a href={`${base}store/about/`}>about</a>
+          <a href={LINKS.linkedin} target="_blank" rel="noopener">linkedin</a>
+          {LINKS.resume && <a href={LINKS.resume} target="_blank" rel="noopener">resume</a>}
+          <a href={`mailto:${LINKS.email}`}>email</a>
+        </p>
+      </aside>
 
-    <footer class="pp-foot">
-      <a href={LINKS.linkedin} target="_blank" rel="noopener">linkedin</a>
-      <a href={`mailto:${LINKS.email}`}>{LINKS.email}</a>
-      <span>© 2026 Iel Clemente</span>
-    </footer>
+      <main class="cs-main">
+        <!-- top: what this is, at a glance -->
+        <header class="cs-top">
+          <a class="cs-aisle" href={back}>aisle {p.aisle} · {p.section}</a>
+          <div class="cs-titlerow">
+            <div>
+              <h1 class="cs-title">{p.titleArt ? <img class="cs-title__art" src={p.titleArt} alt={p.title} width="457" height="184" /> : p.title}</h1>
+              <p class="cs-pitch">{s.pitch}</p>
+            </div>
+          </div>
+          <ul class="cs-tags" aria-label="Tags">
+            <li>{s.year}</li>
+            {s.tags.map((t) => <li>{t}</li>)}
+          </ul>
+          <dl class="cs-facts">
+            {facts.map(([k, v]) => v && <div><dt>{k}</dt><dd>{v}</dd></div>)}
+          </dl>
+          {p.video && <a class="soft-btn cs-video" href={p.video.href} target="_blank" rel="noopener"><span aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M5 3.2c0-.8.9-1.3 1.6-.9l6.3 4c.6.4.6 1.3 0 1.7l-6.3 4c-.7.4-1.6-.1-1.6-.9z"/></svg></span>{p.video.label}</a>}
+        </header>
+
+        <figure class="cs-cover">
+          <img src={p.cover} alt={`${p.title}, the finished project`} width="2160" height="1215" fetchpriority="high" />
+        </figure>
+
+        <!-- the recruiter skim -->
+        <section class="cs-tldr" id="tldr" aria-labelledby="tldr-title">
+          <h2 id="tldr-title">tl;dr</h2>
+          <dl>
+            <div><dt>problem</dt><dd>{s.tldr.problem}</dd></div>
+            <div><dt>what I did</dt><dd>{s.tldr.did}</dd></div>
+            <div><dt>result</dt><dd>{s.tldr.result}</dd></div>
+          </dl>
+        </section>
+
+        <section class="cs-sec reveal" id="problem" aria-labelledby="problem-title">
+          <p class="cs-label">problem</p>
+          <h2 id="problem-title" class="cs-h2">{s.problem.headline}</h2>
+          {[s.problem.body].flat().map((para) => <p class="cs-body">{para}</p>)}
+          {s.problem.quote && <blockquote class="cs-quote">{s.problem.quote}</blockquote>}
+          <Figures list={s.problem.figures} />
+        </section>
+
+        <section class="cs-sec reveal" id="process" aria-labelledby="process-title">
+          <p class="cs-label">process</p>
+          <h2 id="process-title" class="cs-h2">{s.process.headline}</h2>
+          <ol class="cs-decisions">
+            {s.process.decisions.map((d) => <li><p><strong>{d.title}</strong> {d.body}</p></li>)}
+          </ol>
+          <Figures list={s.process.figures} pair />
+        </section>
+
+        <section class="cs-sec reveal" id="solution" aria-labelledby="solution-title">
+          <p class="cs-label">solution</p>
+          <h2 id="solution-title" class="cs-h2">{s.solution.headline}</h2>
+          {[s.solution.body].flat().map((para) => <p class="cs-body">{para}</p>)}
+          {s.solution.features && (
+            <ol class="cs-features">
+              {s.solution.features.map((f, i) => <li><span>{String(i + 1).padStart(2, '0')}</span><strong>{f.title}</strong><p>{f.body}</p></li>)}
+            </ol>
+          )}
+          <Figures list={s.solution.figures} />
+        </section>
+
+        <section class="cs-sec reveal" id="outcome" aria-labelledby="outcome-title">
+          <p class="cs-label">outcome</p>
+          <h2 id="outcome-title" class="cs-h2">{s.outcome.headline}</h2>
+          {[s.outcome.body].flat().map((para) => <p class="cs-body">{para}</p>)}
+          {s.outcome.stats && (
+            <ul class="cs-stats">
+              {s.outcome.stats.map((st) => <li><span class="cs-stats__value">{st.value}</span><span>{st.label}</span></li>)}
+            </ul>
+          )}
+        </section>
+
+        {next !== p && (
+          <a class="cs-next" href={projectHref(next)!}>
+            <img src={next.coverSmall} alt="" width="720" height="405" loading="lazy" />
+            <span>
+              <small>next aisle →</small>
+              <strong>{next.title}</strong>
+              <span>{next.type}</span>
+            </span>
+          </a>
+        )}
+        <a class="soft-btn cs-backlink" href={back}><span aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3.5M7.5 4l-4 4 4 4"/></svg></span>Back to the Store</a>
+      </main>
+    </div>
+
+    <Lightbox />
 
     <script>
       // The logo goes back to the very start: Iel asleep (see store.astro's head script).
       document.querySelector('[data-sleep]')?.addEventListener('click', () => {
         try { sessionStorage.removeItem('ic-woke'); } catch {}
       });
+
+      // Sidebar: highlight the section you're reading.
+      const links = new Map<string, HTMLElement>();
+      document.querySelectorAll<HTMLElement>('.cs-nav a[data-section]').forEach((a) => links.set(a.dataset.section!, a));
+      const setActive = (id: string) => links.forEach((a, key) => a.toggleAttribute('aria-current', key === id));
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => { if (e.isIntersecting) setActive(e.target.id); });
+      }, { rootMargin: '-35% 0px -60% 0px' });
+      links.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+      setActive('tldr');
+
       // Sections fade up once as they arrive. Everything is visible without this script.
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const els = document.querySelectorAll('.reveal');
       if (!reduce && 'IntersectionObserver' in window) {
         els.forEach((el) => el.classList.add('is-waiting'));
-        const io = new IntersectionObserver((entries) => {
-          entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.remove('is-waiting'); io.unobserve(e.target); } });
+        const rv = new IntersectionObserver((entries) => {
+          entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.remove('is-waiting'); rv.unobserve(e.target); } });
         }, { rootMargin: '0px 0px -10% 0px' });
-        els.forEach((el) => io.observe(el));
+        els.forEach((el) => rv.observe(el));
       }
     </script>
   </body>
 </html>
+

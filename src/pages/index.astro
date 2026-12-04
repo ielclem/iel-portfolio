@@ -11,8 +11,9 @@ const target = `${base}store/`;
     <meta http-equiv="refresh" content={`0; url=${target}`} />
     <link rel="canonical" href={target} />
     <script is:inline define:vars={{ target }}>
-      // Carry any #recruiter or #aisle-N along with the redirect.
-      location.replace(target + location.hash);
+      // Carry any #recruiter along; aisle, checkout and closing links go to the aisles page.
+      const h = location.hash;
+      location.replace((/^#(aisle-\d+|checkout|closing)$/.test(h) ? target + 'aisles/' : target) + h);
     </script>
     <style>body { margin: 0; background: #FBEACC; color: #3A2418; font: 18px/1.6 system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; }</style>
   </head>

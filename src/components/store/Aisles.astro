@@ -4,32 +4,52 @@ const n = PROJECTS.length;
 const shapes = ['box', 'can', 'jar', 'bag', 'box', 'can', 'jar', 'can', 'box'];
 // Boxes and bags wear a crop of the project's cover art; each crop shows a different part.
 const crops = ['20% 30%', '80% 20%', '50% 70%', '10% 80%', '90% 75%', '50% 40%', '30% 10%', '70% 50%', '40% 90%'];
+// Iel's drawn aisles (exported from Grocery Aisle Test.psd): a shelf unit and a hanging sign per aisle.
+// Aisles without art keep the placeholder shelf and sign.
+const ART = `${base}store/aisles/`;
+const drawn = new Set([1, 2]);
 ---
-<section id="aisles" class="aisles" aria-label="Projects" style={`--n:${n}`}>
+<section id="aisles" class="aisles" aria-label="Projects" style={`--n:${n};--floor:url(${ART}floor.webp)`}>
   <div class="aisles__pin">
     <div class="aisles__back" aria-hidden="true">
-      {PROJECTS.map((p, i) => (
+      {PROJECTS.filter((p) => !drawn.has(p.aisle)).map((p, i) => (
         <span class="wall-banner" style={`left:calc(${i} * 45vw + 40vw)`}>{p.section}</span>
       ))}
-      <span class="wall-clock" style="left:22vw"></span>
-      <span class="wall-clock" style="left:150vw"></span>
+      {/* wall decorations go here (Iel's drawings, later) */}
     </div>
 
     <div class="aisles__floor" aria-hidden="true"></div>
 
     <div class="aisles__track">
       {PROJECTS.map((p, i) => (
-        <article class={`aisle${p.restocking ? ' aisle--restock' : ''}`} id={`aisle-${p.aisle}`} aria-labelledby={`aisle-${p.aisle}-title`}>
+        <article class={`aisle${p.restocking ? ' aisle--restock' : ''}${drawn.has(p.aisle) ? ' aisle--art' : ''}`} id={`aisle-${p.aisle}`} aria-labelledby={`aisle-${p.aisle}-title`}>
           <a class="endcap" href={`#aisle-${p.aisle}`} tabindex="-1" aria-hidden="true">
-            <span class="endcap__wires"></span>
-            <span class="endcap__board boil">
-              <span class="endcap__num">{p.aisle}</span>
-              <span class="endcap__name">{p.section}</span>
-            </span>
+            {drawn.has(p.aisle)
+              ? <img class="endcap__art" src={`${ART}sign-${p.aisle}.webp`} alt="" width="848" height="525" />
+              : <>
+                  <span class="endcap__wires"></span>
+                  <span class="endcap__board boil">
+                    <span class="endcap__num">{p.aisle}</span>
+                    <span class="endcap__name">{p.section}</span>
+                  </span>
+                </>}
           </a>
 
           {(() => {
             const href = projectHref(p);
+            if (drawn.has(p.aisle)) {
+              // Iel's shelf, with the project's cover displayed on the middle shelf.
+              // Only the cover is clickable (not the whole shelf); the bubble below is the main link.
+              const cover = p.coverSmall && <img src={p.coverSmall} alt="" width="720" height="405" />;
+              return (
+                <div class="aisle__shelf" aria-hidden="true">
+                  <img class="aisle__shelf-art" src={`${ART}shelf-${p.aisle}.webp`} alt="" width="1502" height="1539" />
+                  {cover && (href
+                    ? <a class="product aisle__cover" href={href} tabindex="-1">{cover}</a>
+                    : <span class="product aisle__cover">{cover}</span>)}
+                </div>
+              );
+            }
             const rows = [0, 1, 2].map((row) => (
               <div class="shelf-row">
                 {p.restocking
@@ -51,12 +71,22 @@ const crops = ['20% 30%', '80% 20%', '50% 70%', '10% 80%', '90% 75%', '50% 40%',
           })()}
 
           <div class="aisle__info">
-            <span class="aisle__label">aisle {p.aisle} · {p.section}{p.type && ` · ${p.type}`}</span>
-            <h2 class="aisle__title split" id={`aisle-${p.aisle}-title`}>{p.title}</h2>
-            <p class="aisle__tagline">{p.tagline}</p>
-            {projectHref(p)
-              ? <a class="price-tag price-tag--link" href={projectHref(p)!}>view case study →</a>
-              : <span class="price-tag" aria-disabled="true">back soon</span>}
+            {(() => {
+              const href = projectHref(p);
+              const card = (
+                <div class="aisle__card">
+                  <span class="aisle__name">{p.title.toLowerCase()}</span>
+                  <h2 class="aisle__title" id={`aisle-${p.aisle}-title`}>
+                    {(p.headline ?? p.tagline).split('*').map((part, k) => (k % 2 ? <em>{part}</em> : part))}
+                  </h2>
+                  {p.tags && <ul class="aisle__tags">{p.tags.map((t) => <li>{t}</li>)}</ul>}
+                </div>
+              );
+              // The bubble and "view case study" are one link together.
+              return href
+                ? <a class="aisle__go" href={href}>{card}<span class="aisle__cta">view case study</span></a>
+                : <>{card}<span class="price-tag" aria-disabled="true">back soon</span></>;
+            })()}
           </div>
         </article>
       ))}

@@ -55,13 +55,72 @@ function startIdle(el: HTMLElement) {
   idleLoops.set(el, s);
 }
 
+// ---- Cart rattle: the shopping cart rolls (and rattles) while Iel pushes it, and fades out when they stop.
+// Only with sound on (the speaker button on the sleeping hero, remembered as ic-sound).
+const CART_VOLUME = 0.4;
+let cartAudio: HTMLAudioElement | null = null;
+const soundWanted = () => { try { return localStorage.getItem('ic-sound') === 'on'; } catch { return false; } };
+function cartRoll() {
+  if (!soundWanted() || document.hidden) return;
+  if (!cartAudio) {
+    cartAudio = new Audio(`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}sound/cart.wav`);
+    cartAudio.loop = true; cartAudio.preload = 'auto'; cartAudio.volume = 0;
+  }
+  const a = cartAudio;
+  gsap.to(a, { volume: CART_VOLUME, duration: 0.15, ease: 'none', overwrite: true });
+  if (a.paused) a.play().catch(() => {}); // browsers may block it until the visitor has clicked something
+}
+function cartStop(fade = 0.35) {
+  const a = cartAudio;
+  if (!a || a.paused) return;
+  gsap.to(a, { volume: 0, duration: fade, ease: 'none', overwrite: true, onComplete: () => a.pause() });
+}
+// ---- Door bell and market ambience
+// The bell rings once as the doors slide open. Inside, a soft farmers-market murmur loops underneath.
+const SOUND_DIR = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}sound/`;
+const AMBIENCE_VOLUME = 0.08; // really subtle: just a sense of people around
+let bell: HTMLAudioElement | null = null;
+let market: HTMLAudioElement | null = null;
+let inside = false; // past the doors (or on a page that starts inside, like the aisles)
+function ringBell() {
+  if (!soundWanted() || document.hidden) return;
+  bell ??= Object.assign(new Audio(`${SOUND_DIR}door-bell.mp3`), { volume: 0.5 });
+  bell.currentTime = 0;
+  bell.play().catch(() => {});
+}
+function ambience(on: boolean, fade = 1.2) {
+  const want = on && soundWanted() && !document.hidden && root.dataset.mode !== 'express' && root.dataset.hero !== 'on';
+  if (!want) {
+    const a = market;
+    if (a && !a.paused) gsap.to(a, { volume: 0, duration: fade, ease: 'none', overwrite: true, onComplete: () => a.pause() });
+    return;
+  }
+  if (!market) {
+    market = new Audio(`${SOUND_DIR}market.wav`);
+    market.loop = true; market.preload = 'auto'; market.volume = 0;
+  }
+  gsap.to(market, { volume: AMBIENCE_VOLUME, duration: fade, ease: 'none', overwrite: true });
+  if (market.paused) market.play().catch(() => {});
+}
+const setInside = (now: boolean) => { if (now !== inside) { inside = now; ambience(now); } };
+// Browsers hold sound until the first click or key press, so try again then.
+const unlock = () => { if (inside) ambience(true); };
+window.addEventListener('pointerdown', unlock, { once: true });
+window.addEventListener('keydown', unlock, { once: true });
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { cartStop(0); ambience(false, 0); }
+  else if (inside) ambience(true);
+});
+
 // Walking shows a frame for the scroll position; when scrolling stops, the character idles.
 const idleTimers = new WeakMap<HTMLElement, number>();
 const setFrame = (el: HTMLElement, i: number) => {
   stopIdle(el);
   placeFrame(el, ((i % FRAMES) + FRAMES) % FRAMES);
+  cartRoll();
   window.clearTimeout(idleTimers.get(el));
-  idleTimers.set(el, window.setTimeout(() => startIdle(el), IDLE_AFTER_MS));
+  idleTimers.set(el, window.setTimeout(() => { startIdle(el); cartStop(); }, IDLE_AFTER_MS));
 };
 const setIdle = (el: HTMLElement | null) => el && startIdle(el);
 // Start idle (reduced motion holds the stand pose).
@@ -393,6 +452,7 @@ function initStore() {
   // The walk-in (storefront) runs if it's on the page; the parked directory/aisles/checkout/closing
   // scenes only run when their markup is there too.
   const has = (sel: string) => !!document.querySelector(sel);
+  if (!has('.sf') || reduceMotion.matches) setInside(true); // already in the market (no walk-in to wait for)
 
   mm.add(
     {
@@ -409,6 +469,8 @@ function initStore() {
       const sfWalker = document.getElementById('sf-walker') as HTMLElement;
       const sfWorld = document.getElementById('sf-world') as HTMLElement;
       const WALK_END = 4.5;
+      const DOORS = 3; // when the doors start to slide (timeline seconds)
+      let rang = false;
       const sf = gsap.timeline({
         defaults: { ease: 'none' },
         scrollTrigger: {
@@ -422,6 +484,10 @@ function initStore() {
             if (t <= WALK_END) setFrame(sfWalker, Math.floor((t / WALK_END) * FRAMES * 3));
             sfWalker.classList.toggle('is-back', self.direction < 0 && t < WALK_END);
             sfWorld.classList.toggle('is-zooming', t > WALK_END + 0.5); // pause the wobble while zooming in
+            // ding-a-ling as the doors open (only when you've just walked up to them, not when jumping past)
+            if (t >= DOORS && t < DOORS + 1 && !rang && self.direction > 0) { rang = true; ringBell(); }
+            if (t < DOORS - 0.3) rang = false;
+            setInside(t >= DOORS);
           },
         },
       });
@@ -588,6 +654,8 @@ function initStore() {
 }
 
 function destroyStore() {
+  cartStop(0);
+  setInside(false);
   mm?.revert();
   mm = null;
   stopBoil();

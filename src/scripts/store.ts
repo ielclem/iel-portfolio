@@ -132,7 +132,7 @@ window.addEventListener('keydown', unlock, { once: true });
 // ---- Store music: plays from the walk-in all the way to the end of checkout, then fades out
 // for the closing scene. ("5pm" from Towball's Crossing, used with permission.)
 const STORE_MUSIC_FILE = 'store-music.mp3';
-const STORE_MUSIC_VOLUME = 0.2; // about as loud as the (muffled) bedroom music
+const STORE_MUSIC_VOLUME = 0.06; // soft, in the background (30% of where it started)
 let storeMusic: HTMLAudioElement | null = null;
 let storeMusicMissing = false;
 let musicZone = false; // the store is running and we're not yet at the closing scene

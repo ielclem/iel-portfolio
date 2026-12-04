@@ -103,6 +103,27 @@ function ambience(on: boolean, fade = 1.2) {
   if (market.paused) market.play().catch(() => {});
 }
 const setInside = (now: boolean) => { if (now !== inside) { inside = now; ambience(now); } };
+
+// Outside, walking up to the store: a soft morning street (birds, a breeze). It hands over to the
+// market murmur as the doors open, and only plays in that walk-in scene.
+const MORNING_VOLUME = 0.1;
+let morning: HTMLAudioElement | null = null;
+let outside = false;
+function outdoors(on: boolean, fade = 1.2) {
+  const want = on && soundWanted() && !document.hidden && root.dataset.mode !== 'express' && root.dataset.hero !== 'on';
+  if (!want) {
+    const a = morning;
+    if (a && !a.paused) gsap.to(a, { volume: 0, duration: fade, ease: 'none', overwrite: true, onComplete: () => a.pause() });
+    return;
+  }
+  if (!morning) {
+    morning = new Audio(`${SOUND_DIR}morning.wav`);
+    morning.loop = true; morning.preload = 'auto'; morning.volume = 0;
+  }
+  gsap.to(morning, { volume: MORNING_VOLUME, duration: fade, ease: 'none', overwrite: true });
+  if (morning.paused) morning.play().catch(() => {});
+}
+const setOutside = (now: boolean) => { if (now !== outside) { outside = now; outdoors(now); } };
 // Browsers hold sound until the first click or key press, so try again then.
 const unlock = () => refreshStoreAudio();
 window.addEventListener('pointerdown', unlock, { once: true });
@@ -136,12 +157,13 @@ const setMusicZone = (now: boolean) => { if (now !== musicZone) { musicZone = no
 // Re-check everything that should (or shouldn't) be playing right now.
 function refreshStoreAudio() {
   ambience(inside);
+  outdoors(outside);
   storeMusicPlay(musicZone);
   if (!soundWanted()) cartStop(0.2);
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { cartStop(0); ambience(false, 0); storeMusicPlay(false, 0); }
+  if (document.hidden) { cartStop(0); ambience(false, 0); outdoors(false, 0); storeMusicPlay(false, 0); }
   else refreshStoreAudio();
 });
 
@@ -524,6 +546,7 @@ function initStore() {
       const WALK_END = 4.5;
       const DOORS = 3; // when the doors start to slide (timeline seconds)
       let rang = false;
+      setOutside(true); // standing on the street, before the doors
       const sf = gsap.timeline({
         defaults: { ease: 'none' },
         scrollTrigger: {
@@ -541,6 +564,7 @@ function initStore() {
             if (t >= DOORS && t < DOORS + 1 && !rang && self.direction > 0) { rang = true; ringBell(); }
             if (t < DOORS - 0.3) rang = false;
             setInside(t >= DOORS);
+            setOutside(t < DOORS);
           },
         },
       });
@@ -715,6 +739,7 @@ function initStore() {
 function destroyStore() {
   cartStop(0);
   setInside(false);
+  setOutside(false);
   setMusicZone(false);
   closingWatch?.kill(); closingWatch = null;
   mm?.revert();

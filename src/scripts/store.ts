@@ -599,7 +599,31 @@ function destroyStore() {
 const toggle = document.getElementById('express-toggle') as HTMLButtonElement;
 const back = document.getElementById('express-back') as HTMLButtonElement;
 
+// Where you were before recruiter mode, so turning it off puts you right back there
+// (the same spot in the store, or the sleeping hero if you jumped in from the bedroom).
+type ExpressReturn = { path: string; y: number; hero?: boolean };
+const RETURN_KEY = 'ic-express-from';
+const saveReturn = (hero = false) => {
+  const y = hero ? 0 : Math.round(lenis?.scroll ?? window.scrollY);
+  try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ path: location.pathname, y, hero } satisfies ExpressReturn)); } catch {}
+};
+const takeReturn = (): ExpressReturn | null => {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(RETURN_KEY) ?? 'null') as ExpressReturn | null;
+    sessionStorage.removeItem(RETURN_KEY);
+    return v && v.path === location.pathname ? v : null;
+  } catch { return null; }
+};
+
 function setExpress(on: boolean, fromUser = true) {
+  const ret = fromUser && !on ? takeReturn() : null;
+  if (ret?.hero) {
+    // Back to bed: reload into the sleeping hero, fresh.
+    try { localStorage.setItem('ic-express', '0'); sessionStorage.removeItem('ic-woke'); } catch {}
+    location.replace(location.pathname);
+    return;
+  }
+  if (fromUser && on) saveReturn();
   root.dataset.mode = on ? 'express' : 'store';
   toggle.setAttribute('aria-pressed', String(on));
   try { localStorage.setItem('ic-express', on ? '1' : '0'); } catch {}
@@ -611,6 +635,13 @@ function setExpress(on: boolean, fromUser = true) {
   if (on) destroyStore();
   else if (!mm) initStore();
   ScrollTrigger.refresh();
+  if (ret && ret.y > 0) {
+    // the store has rebuilt its pins, so the old scroll position means the same place again
+    if (lenis) lenis.scrollTo(ret.y, { immediate: true, force: true });
+    window.scrollTo(0, ret.y);
+    ScrollTrigger.update();
+    return;
+  }
   if (fromUser) {
     const target = document.getElementById(on ? 'express-title' : 'sf-title');
     target?.setAttribute('tabindex', '-1');
@@ -924,6 +955,7 @@ if (hero && root.dataset.hero === 'on') {
   recruitBtn.addEventListener('click', () => {
     closeHero();
     setExpress(true);
+    saveReturn(true); // turning recruiter mode off puts Iel back to sleep
   });
 }
 

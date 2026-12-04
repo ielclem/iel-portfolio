@@ -104,14 +104,65 @@ function ambience(on: boolean, fade = 1.2) {
 }
 const setInside = (now: boolean) => { if (now !== inside) { inside = now; ambience(now); } };
 // Browsers hold sound until the first click or key press, so try again then.
-const unlock = () => { if (inside) ambience(true); };
+const unlock = () => refreshStoreAudio();
 window.addEventListener('pointerdown', unlock, { once: true });
 window.addEventListener('keydown', unlock, { once: true });
 
+// ---- Store music: plays from the walk-in all the way to the end of checkout, then fades out
+// for the closing scene. ("5pm" from Towball's Crossing, used with permission.)
+const STORE_MUSIC_FILE = 'store-music.mp3';
+const STORE_MUSIC_VOLUME = 0.2; // about as loud as the (muffled) bedroom music
+let storeMusic: HTMLAudioElement | null = null;
+let storeMusicMissing = false;
+let musicZone = false; // the store is running and we're not yet at the closing scene
+let closingWatch: ScrollTrigger | null = null;
+function storeMusicPlay(on: boolean, fade = 1.4) {
+  const want = on && soundWanted() && !document.hidden && root.dataset.mode !== 'express' && root.dataset.hero !== 'on';
+  if (!want) {
+    const m = storeMusic;
+    if (m && !m.paused) gsap.to(m, { volume: 0, duration: fade, ease: 'sine.in', overwrite: true, onComplete: () => m.pause() });
+    return;
+  }
+  if (storeMusicMissing) return;
+  if (!storeMusic) {
+    storeMusic = new Audio(`${SOUND_DIR}${STORE_MUSIC_FILE}`);
+    storeMusic.loop = true; storeMusic.preload = 'auto'; storeMusic.volume = 0;
+    storeMusic.addEventListener('error', () => { storeMusicMissing = true; storeMusic = null; }, { once: true });
+  }
+  gsap.to(storeMusic, { volume: STORE_MUSIC_VOLUME, duration: fade, ease: 'sine.inOut', overwrite: true });
+  if (storeMusic.paused) storeMusic.play().catch(() => {});
+}
+const setMusicZone = (now: boolean) => { if (now !== musicZone) { musicZone = now; storeMusicPlay(now); } };
+// Re-check everything that should (or shouldn't) be playing right now.
+function refreshStoreAudio() {
+  ambience(inside);
+  storeMusicPlay(musicZone);
+  if (!soundWanted()) cartStop(0.2);
+}
+
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { cartStop(0); ambience(false, 0); }
-  else if (inside) ambience(true);
+  if (document.hidden) { cartStop(0); ambience(false, 0); storeMusicPlay(false, 0); }
+  else refreshStoreAudio();
 });
+
+// ---- Sound button (bottom-left, on every store page, the sleeping hero included): one switch for all
+// of the site's sound, remembered as ic-sound. On the hero it drives the hero's own (hidden) sound button.
+const soundToggle = document.getElementById('sound-toggle') as HTMLButtonElement | null;
+const syncSoundToggle = () => {
+  const on = soundWanted();
+  soundToggle?.setAttribute('aria-pressed', String(on));
+  soundToggle?.setAttribute('aria-label', on ? 'Sound on. Turn sound off' : 'Sound off. Turn sound on');
+};
+syncSoundToggle();
+soundToggle?.addEventListener('click', () => {
+  // On the sleeping hero, let the hero's own sound logic (music, snore, alarm) handle it.
+  const heroSound = root.dataset.hero === 'on' ? document.getElementById('hero-sound') : null;
+  if (heroSound) { heroSound.click(); return; }
+  try { localStorage.setItem('ic-sound', soundWanted() ? 'off' : 'on'); } catch {}
+  syncSoundToggle();
+  refreshStoreAudio();
+});
+window.addEventListener('ic-soundchange', () => { syncSoundToggle(); refreshStoreAudio(); });
 
 // Walking shows a frame for the scroll position; when scrolling stops, the character idles.
 const idleTimers = new WeakMap<HTMLElement, number>();
@@ -340,11 +391,13 @@ function curtainDown(then: () => void) {
   if (face) logo.appendChild(face.cloneNode(true));
   c.appendChild(logo);
   document.body.appendChild(c);
+  // a little "wink!" sound with the wink (sound on only); loaded now so it's ready on cue
+  const winkSfx = soundWanted() ? Object.assign(new Audio(`${SOUND_DIR}wink.mp3`), { preload: 'auto', volume: 0.55 }) : null;
   gsap.timeline({ onComplete: then })
     .fromTo(c, { yPercent: -100, y: -24 }, { yPercent: 0, y: 0, duration: CURTAIN_DOWN, ease: 'power2.in' })
     .fromTo(logo, { scale: 0.6, rotation: -10 }, { scale: 1, rotation: 0, duration: 0.4, ease: 'back.out(3)' }, CURTAIN_DOWN - 0.25)
     .to(logo, { rotation: 10, duration: 0.25, ease: 'back.out(3)' }, CURTAIN_DOWN + 0.1) // the same tilt as hovering the nav logo…
-    .call(() => logo.classList.add('is-winking'), [], CURTAIN_DOWN + 0.15) // …and a wink
+    .call(() => { logo.classList.add('is-winking'); winkSfx?.play().catch(() => {}); }, [], CURTAIN_DOWN + 0.15) // …and a wink
     .to({}, { duration: 0.45 }); // hold so the wink is seen
 }
 // The other half, on the aisles page: it starts with the blind down; roll it up.
@@ -648,6 +701,12 @@ function initStore() {
       .to(sign, { boxShadow: '0 0 40px 6px rgba(212,174,64,.55)', duration: 0.6 }, '<');
   });
 
+  // The music plays through the store and checkout, and fades out as the closing scene arrives.
+  setMusicZone(true);
+  if (has('#closing')) {
+    closingWatch = ScrollTrigger.create({ trigger: '#closing', start: 'top 55%', end: 'max', onToggle: (self) => setMusicZone(!self.isActive) });
+  }
+
   startBoil();
   startLenis();
   startPetals();
@@ -656,6 +715,8 @@ function initStore() {
 function destroyStore() {
   cartStop(0);
   setInside(false);
+  setMusicZone(false);
+  closingWatch?.kill(); closingWatch = null;
   mm?.revert();
   mm = null;
   stopBoil();
@@ -804,8 +865,8 @@ if (hero && root.dataset.hero === 'on') {
   const playGasp = () => playSfx(gasp);
 
   // Sleepy background music, muffled (low-pass) so it sounds like it's playing in the next room.
-  // music-local.mp3 is a local-only test track (git-ignored); swap in a licensed track for the live site.
-  const MUSIC_FILE = 'music-local.mp3';
+  // ("2am" from Towball's Crossing, used with permission.)
+  const MUSIC_FILE = 'hero-music.mp3';
   const MUSIC_VOLUME = 0.35;
   let music: HTMLAudioElement | null = null;
   let musicGain: GainNode | null = null;
@@ -851,6 +912,7 @@ if (hero && root.dataset.hero === 'on') {
     soundBtn?.setAttribute('aria-pressed', String(on));
     if (soundLabel) soundLabel.textContent = on ? 'sound on' : 'sound off';
     try { localStorage.setItem('ic-sound', on ? 'on' : 'off'); } catch {}
+    window.dispatchEvent(new Event('ic-soundchange')); // keep the bottom-left button in step
     if (on) { loadAlarm(); startMusic(); } else stopMusic(0.4);
   };
   setSound(soundOn);
@@ -921,6 +983,7 @@ if (hero && root.dataset.hero === 'on') {
     stopSleep();
     try { sessionStorage.setItem('ic-woke', '1'); } catch {}
     delete root.dataset.hero;
+    refreshStoreAudio(); // the store's own sounds can start now
     hero.remove();
     lenis?.start();
     ScrollTrigger.refresh();
